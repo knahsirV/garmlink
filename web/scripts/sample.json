@@ -1,0 +1,511 @@
+{
+ "get_today": {
+  "date": "2026-12-16",
+  "weekday": "Wednesday",
+  "block": {
+   "title": "Build to the Feb 20 5K (Dec 16 – Feb 20)",
+   "rules": [
+    "At most 3 runs a week, never on consecutive days",
+    "One hard run a week, on Tuesday. The other two stay easy: average heart rate 165bpm or under",
+    "The hard run becomes an easy run if the arch is sore that morning or was sore after the last run",
+    "The planned distance is a cap, not a minimum",
+    "Hold or drop back if anything hurts; skip a run if pain from the previous one has not fully cleared",
+    "Start the planned workout on the watch, so the distance and heart rate alerts are on"
+   ]
+  },
+  "planned": {
+   "session": "Strength: Posterior Chain",
+   "source": "dated",
+   "parts": [
+    {
+     "session": "Strength: Posterior Chain",
+     "sport": "strength",
+     "kind": "posterior",
+     "summary": "55–70min. Deadlift and calf raise are heavy; the upper work stays at hypertrophy reps",
+     "steps": [
+      "Romanian deadlift — 4 x 3–5, heavy",
+      "Lat pulldown — 2 x 8–12",
+      "T-bar or close grip row — 2 x 8–12",
+      "Rear delt fly — 2 x 10–12",
+      "Cable triceps extensions — 2 x 8–12",
+      "Standing calf raise — 3 x 6–8, heavy",
+      "Hyperextension or Bulgarian split squat — 2 x 8 per side"
+     ]
+    }
+   ]
+  },
+  "done_today": [],
+  "last_3_days": {
+   "sessions": [
+    {
+     "date": "2026-12-13",
+     "planned": "Easy run 3.5mi",
+     "planned_mi": 3.5,
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-14",
+     "planned": "Strength: Anterior Chain",
+     "status": "done",
+     "actual": {
+      "activity_id": 1,
+      "sport": "strength",
+      "name": "Anterior Chain Strength",
+      "duration_min": 50.0,
+      "avg_hr": 100,
+      "date": "2026-12-14"
+     }
+    },
+    {
+     "date": "2026-12-15",
+     "planned": "Run — Easy 3mi",
+     "planned_mi": 3.0,
+     "status": "done",
+     "actual": {
+      "activity_id": 1,
+      "sport": "running",
+      "name": "New York Running",
+      "distance_mi": 3.6,
+      "duration_min": 36.0,
+      "avg_pace_per_mile": "10:00",
+      "avg_hr": 150,
+      "date": "2026-12-15",
+      "followed_workout": false
+     },
+     "flags": [
+      "3.6mi against 3mi planned",
+      "not easy: 20 of 36 min above the easy zone (average 150bpm, cap 145)"
+     ]
+    },
+    {
+     "date": "2026-12-15",
+     "planned": "Strength: Upper Body",
+     "status": "done",
+     "actual": {
+      "activity_id": 1,
+      "sport": "strength",
+      "name": "Upper Body Strength",
+      "duration_min": 50.0,
+      "avg_hr": 100,
+      "date": "2026-12-15"
+     }
+    }
+   ],
+   "unplanned": []
+  },
+  "recovery": {
+   "recommendation": "normal",
+   "reasons": [
+    "No sustained recovery signal against the planned session."
+   ],
+   "progression": "HOLD",
+   "sleep": {
+    "last_night": {
+     "hours": 7.2,
+     "under_7h": false,
+     "score": 80
+    },
+    "nights_recorded_last_7": 6,
+    "nights_under_7h_last_7": 4
+   },
+   "hrv": {
+    "status": "BALANCED",
+    "last_night_avg": 60,
+    "weekly_avg": 60,
+    "balanced_range": [
+     50,
+     70
+    ]
+   },
+   "readiness_this_morning": {
+    "score": 70,
+    "level": "MODERATE",
+    "reading": "wake-up"
+   }
+  },
+  "garmin_calendar": [
+   "Posterior Chain Strength"
+  ],
+  "conflicts": [],
+  "tomorrow": "Rest"
+ },
+ "get_training_plan": {
+  "sha": "db72f7a6c575e7cf4ab6315cdd1fe56a5300e286",
+  "path": "content/plan.md",
+  "repo": "knahsirV/training-plan",
+  "branch": "main"
+ },
+ "get_session_counts": {
+  "running_volume": {
+   "by_week": {
+    "2026-W38": 2,
+    "2026-W39": 10,
+    "2026-W40": 12,
+    "2026-W41": 14,
+    "2026-W42": 9,
+    "2026-W43": 15,
+    "2026-W44": 0,
+    "2026-W45": 0,
+    "2026-W46": 4,
+    "2026-W47": 6,
+    "2026-W48": 8,
+    "2026-W49": 5,
+    "2026-W50": 7,
+    "2026-W51": 3.6
+   },
+   "mean_miles_per_week": 8.0,
+   "weeks_counted": 12,
+   "partial_weeks_not_in_mean": [
+    "2026-W38",
+    "2026-W51"
+   ]
+  }
+ },
+ "get_progression_check": {
+  "days": 30,
+  "longest_mi": 4.0,
+  "next_session_ceiling_mi": 4.5,
+  "capability": {
+   "predicted_5k": "0:25:00",
+   "predicted_10k": "0:52:00",
+   "predicted_half_marathon": "1:55:00",
+   "vo2max": 45
+  }
+ },
+ "get_recovery_trend": {
+  "sleep": {
+   "recent": [
+    {
+     "date": "2026-12-10",
+     "hours": 6.5
+    },
+    {
+     "date": "2026-12-11",
+     "hours": 7.5
+    },
+    {
+     "date": "2026-12-12",
+     "hours": 8
+    },
+    {
+     "date": "2026-12-14",
+     "hours": 6.2
+    },
+    {
+     "date": "2026-12-15",
+     "hours": 6.8
+    },
+    {
+     "date": "2026-12-16",
+     "hours": 7.2
+    }
+   ]
+  },
+  "progression_gate": "HOLD"
+ },
+ "get_plan_vs_actual:2026-12-13": {
+  "window": {
+   "start": "2026-12-07",
+   "end": "2026-12-13"
+  },
+  "sessions": [
+   {
+    "date": "2026-12-08",
+    "planned": "Easy run 3mi",
+    "planned_mi": 3.0,
+    "status": "done",
+    "actual": {
+     "activity_id": 1,
+     "sport": "running",
+     "name": "New York Running",
+     "distance_mi": 3.6,
+     "duration_min": 36.0,
+     "avg_pace_per_mile": "10:00",
+     "avg_hr": 150,
+     "date": "2026-12-08",
+     "followed_workout": false
+    },
+    "flags": [
+     "3.6mi against 3mi planned",
+     "not easy: 20 of 36 min above the easy zone (average 150bpm, cap 145)"
+    ]
+   },
+   {
+    "date": "2026-12-10",
+    "planned": "Easy run 3mi (moved from Fri Dec 11)",
+    "planned_mi": 3.0,
+    "status": "done",
+    "actual": {
+     "activity_id": 1,
+     "sport": "running",
+     "name": "New York Running",
+     "distance_mi": 3.6,
+     "duration_min": 36.0,
+     "avg_pace_per_mile": "10:00",
+     "avg_hr": 150,
+     "date": "2026-12-10",
+     "followed_workout": false
+    },
+    "flags": [
+     "3.6mi against 3mi planned",
+     "not easy: 20 of 36 min above the easy zone (average 150bpm, cap 145)"
+    ]
+   },
+   {
+    "date": "2026-12-11",
+    "planned": "Strength: Posterior Chain (no run)",
+    "status": "missed"
+   },
+   {
+    "date": "2026-12-13",
+    "planned": "Easy run 3.5mi",
+    "planned_mi": 3.5,
+    "status": "missed"
+   }
+  ],
+  "unplanned": [
+   {
+    "activity_id": 1,
+    "sport": "strength",
+    "name": "Upper Body Strength",
+    "duration_min": 50.0,
+    "avg_hr": 100,
+    "date": "2026-12-07"
+   },
+   {
+    "activity_id": 1,
+    "sport": "strength",
+    "name": "Anterior Chain Strength",
+    "duration_min": 50.0,
+    "avg_hr": 100,
+    "date": "2026-12-09"
+   }
+  ],
+  "core_done": 2,
+  "core_due": 4,
+  "days_without_a_plan": [
+   "2026-12-07",
+   "2026-12-09",
+   "2026-12-12"
+  ],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "get_plan_vs_actual:2026-12-20": {
+  "window": {
+   "start": "2026-12-14",
+   "end": "2026-12-20"
+  },
+  "sessions": [
+   {
+    "date": "2026-12-14",
+    "planned": "Strength: Anterior Chain",
+    "status": "done",
+    "actual": {
+     "activity_id": 1,
+     "sport": "strength",
+     "name": "Anterior Chain Strength",
+     "duration_min": 50.0,
+     "avg_hr": 100,
+     "date": "2026-12-14"
+    }
+   },
+   {
+    "date": "2026-12-15",
+    "planned": "Run — Easy 3mi",
+    "planned_mi": 3.0,
+    "status": "done",
+    "actual": {
+     "activity_id": 1,
+     "sport": "running",
+     "name": "New York Running",
+     "distance_mi": 3.6,
+     "duration_min": 36.0,
+     "avg_pace_per_mile": "10:00",
+     "avg_hr": 150,
+     "date": "2026-12-15",
+     "followed_workout": false
+    },
+    "flags": [
+     "3.6mi against 3mi planned",
+     "not easy: 20 of 36 min above the easy zone (average 150bpm, cap 145)"
+    ]
+   },
+   {
+    "date": "2026-12-15",
+    "planned": "Strength: Upper Body",
+    "status": "done",
+    "actual": {
+     "activity_id": 1,
+     "sport": "strength",
+     "name": "Upper Body Strength",
+     "duration_min": 50.0,
+     "avg_hr": 100,
+     "date": "2026-12-15"
+    }
+   },
+   {
+    "date": "2026-12-16",
+    "planned": "Strength: Posterior Chain",
+    "status": "to do"
+   },
+   {
+    "date": "2026-12-18",
+    "planned": "Run: Easy 3mi (optional)",
+    "planned_mi": 3.0,
+    "status": "to do"
+   }
+  ],
+  "unplanned": [],
+  "core_done": 3,
+  "core_due": 3,
+  "days_without_a_plan": [],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "get_plan_vs_actual:2026-12-27": {
+  "window": {
+   "start": "2026-12-21",
+   "end": "2026-12-27"
+  },
+  "sessions": [],
+  "unplanned": [],
+  "core_done": 0,
+  "core_due": 0,
+  "days_without_a_plan": [],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "get_plan_vs_actual:2027-01-03": {
+  "window": {
+   "start": "2026-12-28",
+   "end": "2027-01-03"
+  },
+  "sessions": [
+   {
+    "date": "2027-01-02",
+    "planned": "Run: Easy 3mi",
+    "planned_mi": 3.0,
+    "status": "to do"
+   }
+  ],
+  "unplanned": [],
+  "core_done": 0,
+  "core_due": 0,
+  "days_without_a_plan": [],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "get_plan_vs_actual:2027-01-10": {
+  "window": {
+   "start": "2027-01-04",
+   "end": "2027-01-10"
+  },
+  "sessions": [
+   {
+    "date": "2027-01-04",
+    "planned": "Strength: Upper Body (optional)",
+    "status": "to do"
+   },
+   {
+    "date": "2027-01-05",
+    "planned": "Run: Quality",
+    "planned_mi": 3.0,
+    "status": "to do"
+   },
+   {
+    "date": "2027-01-06",
+    "planned": "Strength: Anterior Chain",
+    "status": "to do"
+   },
+   {
+    "date": "2027-01-07",
+    "planned": "Run: Easy",
+    "planned_mi": 3.0,
+    "status": "to do"
+   },
+   {
+    "date": "2027-01-08",
+    "planned": "Strength: Posterior Chain",
+    "status": "to do"
+   },
+   {
+    "date": "2027-01-10",
+    "planned": "Run: Long",
+    "planned_mi": 3.0,
+    "status": "to do"
+   }
+  ],
+  "unplanned": [],
+  "core_done": 0,
+  "core_due": 0,
+  "days_without_a_plan": [],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "get_plan_vs_actual:2027-02-21": {
+  "window": {
+   "start": "2027-02-15",
+   "end": "2027-02-21"
+  },
+  "sessions": [
+   {
+    "date": "2027-02-15",
+    "planned": "Strength: Upper Body (optional)",
+    "status": "to do"
+   },
+   {
+    "date": "2027-02-16",
+    "planned": "Run: Quality",
+    "planned_mi": 2.5,
+    "status": "to do"
+   },
+   {
+    "date": "2027-02-17",
+    "planned": "Strength: Anterior Chain",
+    "status": "to do"
+   },
+   {
+    "date": "2027-02-18",
+    "planned": "Run: Easy",
+    "planned_mi": 2.5,
+    "status": "to do"
+   },
+   {
+    "date": "2027-02-20",
+    "planned": "Run: NYRR BK 5K, race effort",
+    "planned_mi": 3.1,
+    "status": "to do"
+   },
+   {
+    "date": "2027-02-21",
+    "planned": "Run: Long",
+    "status": "to do"
+   }
+  ],
+  "unplanned": [],
+  "core_done": 0,
+  "core_due": 0,
+  "days_without_a_plan": [],
+  "note": "Missed sessions mean the week was too big or badly placed, not that the plan needs more. A day listed in days_without_a_plan had nothing written for it, so it is neither rest nor a miss."
+ },
+ "preview_session_change": {
+  "change": "Strength: Posterior Chain moved from Wed Dec 16 to Thu Dec 17",
+  "plan": [
+   {
+    "date": "2026-12-16",
+    "was": "Strength: Posterior Chain",
+    "now": "Rest"
+   },
+   {
+    "date": "2026-12-17",
+    "was": "Rest",
+    "now": "Strength: Posterior Chain"
+   }
+  ],
+  "garmin": "\"Posterior Chain Strength\" moves to Thu Dec 17.",
+  "log": {
+   "change": "Strength: Posterior Chain moved from Wed Dec 16 to Thu Dec 17",
+   "reason": "Not given"
+  },
+  "warnings": [
+   "Garmin already has \"Easy <b>spin</b>\" that day."
+  ],
+  "token": "abc"
+ }
+}

@@ -679,8 +679,11 @@ def test_moving_personal_data_between_parts_is_not_read_as_introducing_it():
 
 
 def test_the_split_plan_files_pass_their_own_guard():
-    """The real documents in the sister repo, checked against the real rules."""
-    root = Path(__file__).resolve().parent.parent.parent / "training-plan" / "content"
+    """The real documents in the sister repo, checked against the real rules.
+
+    Looks for a training-plan checkout beside this monorepo; skipped without one.
+    """
+    root = Path(__file__).resolve().parents[3] / "training-plan" / "content"
     if not root.exists():
         return
     primary = (root / "plan.md").read_text()

@@ -1,0 +1,44 @@
+name: Web (Training today artifact)
+
+# Builds the artifact source in web/ and runs the plan parser's tests. Nothing
+# deploys from here: the built page is published to claude.ai by Claude (see
+# web/README.md), so this only proves that what is on main still builds.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The runner's own Node. pnpm is pinned to the version that wrote
+      # pnpm-lock.yaml, so --frozen-lockfile means the same thing here as locally.
+      - name: Install
+        run: |
+          node --version
+          npm install --global pnpm@10.28.0
+          pnpm install --frozen-lockfile
+
+      # Shared with the page: a change here changes what the page shows.
+      - name: Plan parser tests
+        working-directory: web/plan-lib
+        run: npm test
+
+      - name: Build the page
+        run: pnpm build

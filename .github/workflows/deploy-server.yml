@@ -3,6 +3,11 @@ name: Deploy to Cloud Run
 on:
   push:
     branches: [main]
+    # The server lives in server/. Without this, a change to web/ alone would
+    # redeploy Cloud Run for nothing.
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-server.yml'
   workflow_dispatch:
 
 # Least privilege: read the repo, and mint an OIDC token for Workload
@@ -22,6 +27,9 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -150,7 +158,7 @@ jobs:
       - name: Deploy to Cloud Run
         run: |
           gcloud run deploy "$SERVICE" \
-            --source . \
+            --source server \
             --region "$REGION" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --allow-unauthenticated \

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Marks plan-lib as ES modules so node --test runs its tests. Parcel bundles it into the page; nothing here is published on its own.",
+  "scripts": { "test": "node --test test/*.test.js" }
+}
