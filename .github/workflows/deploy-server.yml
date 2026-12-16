@@ -121,6 +121,13 @@ jobs:
           ALLOW_UNAUTHENTICATED: '1'
         run: python tests/test_changes.py
 
+      # Offline: an in-memory store stands in for Firestore.
+      - name: The plan in Firestore — versions, frozen days, atomic writes
+        env:
+          GARMIN_EMAIL: test@example.invalid
+          ALLOW_UNAUTHENTICATED: '1'
+        run: python tests/test_plan_store.py
+
       # A casual "swap today's workout" request never goes through the
       # adapt_plan prompt, and the workout tools never touch the plan
       # document — this resident string is the only thing standing between

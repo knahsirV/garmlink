@@ -284,7 +284,7 @@ def test_allow_shrink_permits_a_deliberate_cut():
 # ---------------------------------------------------------------------------
 
 def test_reintroducing_personal_data_is_refused():
-    """The plan is in a public repo, and this data was already removed once.
+    """The plan may be shared, and this data was already removed once.
 
     Removing it took a history rewrite that still left orphaned commits
     reachable, so a write here is close to permanent. That asymmetry is why this
@@ -302,7 +302,7 @@ def test_reintroducing_personal_data_is_refused():
         try:
             validate_plan_update(CURRENT + "\n" + line + "\n", CURRENT)
         except PlanError as exc:
-            assert "public repository" in str(exc), (label, exc)
+            assert "may be shared" in str(exc), (label, exc)
             continue
         raise AssertionError(f"{label} was accepted: {line!r}")
 

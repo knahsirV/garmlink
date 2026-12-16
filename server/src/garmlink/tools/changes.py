@@ -21,7 +21,7 @@ from ..logs import safe_error
 from ..plan_edit import EditError, add_log_row, move, rule_warnings, skip
 from ..schedule import calendar_entry, calendar_sessions, compare, planned_session
 from . import today as clock
-from .plan import PlanError, has_write_token, load_plan, update_training_plan
+from .plan import PlanError, has_write_token, load_plan, write_plan_parts
 
 mcp = FastMCP("changes")
 
@@ -132,7 +132,7 @@ async def preview_session_change(
         date_str: The day the session is planned for, YYYY-MM-DD. Today or later.
         to_date: The new day, YYYY-MM-DD. Only for 'move'.
         session: Which session, when the day has more than one.
-        reason: Why, in a few words. It goes in the plan's PUBLIC log, so never
+        reason: Why, in a few words. It goes in the plan's log, which may be shared, so never
                 include health details the user has not asked to publish.
 
     Report every item in `warnings`. `token` is what apply_session_change needs.
@@ -182,9 +182,15 @@ async def apply_session_change(
             client.invalidate("get_scheduled_workouts")
         added = True
 
-    # 2. The plan. GitHub rejects it if the file moved since the preview.
-    written = await update_training_plan(
-        p["new"], p["block"]["sha"], f"plan: {view['change']}", path=p["block"]["path"])
+    # 2. The plan and its log line, refused if either moved since the preview.
+    #    On Firestore the two are one transaction; on GitHub, two commits.
+    writes = [{"path": p["block"]["path"], "markdown": p["new"], "base_sha": p["block"]["sha"]}]
+    if p["log"]:
+        writes.append({
+            "path": p["log"]["path"], "base_sha": p["log"]["sha"],
+            "markdown": add_log_row(p["log"]["markdown"], p["today"], view["change"], p["reason"]),
+        })
+    written = await write_plan_parts(writes, f"plan: {view['change']}")
     if "error" in written:
         out = {"error": f"The plan was not changed: {written['error']}"}
         if added and not await _undo(client, entry, to):
@@ -201,15 +207,12 @@ async def apply_session_change(
                               f"(calendar entry {entry['scheduled_workout_id']}): {safe_error(exc)}")
         finally:
             client.invalidate("get_scheduled_workouts")
-    if p["log"]:
-        text = add_log_row(p["log"]["markdown"], p["today"], view["change"], p["reason"])
-        logged = await update_training_plan(
-            text, p["log"]["sha"], f"log: {view['change']}", path=p["log"]["path"])
-        if "error" in logged:
-            unfinished.append(f"The change was not logged: {logged['error']}")
+    unfinished += [f"The change was not logged: {u}" for u in written.get("unfinished", [])]
 
     out = {"status": "partly done" if unfinished else "done", "change": view["change"],
-           "plan": view["plan"], "garmin": view["garmin"], "commit_url": written.get("commit_url")}
+           "plan": view["plan"], "garmin": view["garmin"]}
+    if written.get("commit_url"):
+        out["commit_url"] = written["commit_url"]
     if unfinished:
         out["unfinished"] = unfinished
     return out

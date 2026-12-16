@@ -36,6 +36,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_coaching.
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_schedule.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_changes.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_plan_store.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -66,8 +67,10 @@ checking CI + the Docker image (both 3.12).
   grams, distance in metres.
 - `recovery.py` — one-day sleep, HRV, battery and stress summaries, and the rule
   behind `suggest_recovery`. Pure functions.
-- `tools/plan.py` — reads/writes `knahsirV/training-plan` via the GitHub Contents
-  API. The document is **split across three files** (`content/plan.md`,
+- `tools/plan.py` — reads/writes the plan, from one of two homes chosen by
+  `PLAN_BACKEND`: `github` (default) is `knahsirV/training-plan` via the GitHub
+  Contents API; `firestore` is `plan_store.py`. Same tools, same answers either
+  way; `sha` is a git blob sha or a version (`v12`). The document is **split across three files** (`content/plan.md`,
   `reference.md`, `log.md`); `get_training_plan` returns them joined plus a
   `parts` list carrying each file's own `sha`, and `update_training_plan` takes a
   `path` and writes one part per call. Only the primary part is required to exist
@@ -81,12 +84,21 @@ checking CI + the Docker image (both 3.12).
 - `schedule.py` — what the plan says for a day, and whether it was done. Pure. It
   binds tables by column name, like `web/plan-lib/plan.js`, and returns None for anything it
   cannot read. Change a table's columns and both need to know.
+- `plan_store.py` — the plan in Firestore: the three parts with a version each,
+  a copy of every version, and a frozen record of every past day. **Freeze on
+  write**: before a write changes the text, each day since the last freeze is
+  recorded from the text that stood on it; later days read the current text.
+  Every write is one transaction, so a change and its log line land together.
+  `scripts/migrate_plan.py` imports the plan and its day-by-day history from a
+  training-plan clone (dry run unless `--write`).
 - `tools/today.py` — `get_today` and `get_plan_vs_actual`. Past days are judged by
-  the plan **as it stood that day**, read from the plan repo's commit history.
+  the plan **as it stood that day**: the frozen day records on Firestore, the plan
+  repo's commit history on GitHub.
 - `plan_edit.py` — moving or skipping one session as an edit to the plan's text.
   Pure. It only ever writes the "Date / Session" table; the template stays as is.
 - `tools/changes.py` — `preview_session_change` and `apply_session_change`: the
-  plan, the log and the Garmin calendar in one approved change. The `token` ties
+  plan, the log and the Garmin calendar in one approved change (plan and log in
+  one transaction on Firestore). The `token` ties
   the write to the preview: if the plan or calendar moved since, it refuses. The
   order of the writes is what makes a failure recoverable, so keep it.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector

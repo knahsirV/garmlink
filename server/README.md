@@ -240,7 +240,8 @@ never reach the plan document.
 | `PUBLIC_BASE_URL` | **Required.** The service's externally reachable URL, e.g. `https://garmlink-moz6szqd6q-uc.a.run.app`. OAuth callback URLs (`/auth/callback`) are derived from it. |
 | `READYZ_TOKEN` | **Required.** Bearer token guarding `/readyz`, checked independently of OAuth so it still answers when the OAuth layer itself is broken. |
 | `ALLOW_UNAUTHENTICATED` | Set to `1` to run with no authentication, skipping the five variables above. Localhost development only — never on a public address. |
-| `TRAINING_PLAN_GITHUB_TOKEN` | Optional. Fine-grained PAT with **Contents: read and write**, scoped to the plan repo alone. Kept separate from `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` on purpose — those authenticate users into this server and have no business holding repo write access. Unset, the plan is read-only. |
+| `PLAN_BACKEND` | Optional. Where the training plan lives: `github` (default; the repo below) or `firestore` (this service's own database: private, every version kept, past days frozen, a change and its log line written together). Import with `python scripts/migrate_plan.py --repo <training-plan clone> --write` before switching. |
+| `TRAINING_PLAN_GITHUB_TOKEN` | Optional, `github` backend only. Fine-grained PAT with **Contents: read and write**, scoped to the plan repo alone. Kept separate from `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` on purpose — those authenticate users into this server and have no business holding repo write access. Unset, the plan is read-only. |
 | `TRAINING_PLAN_REPO` | Optional. `owner/repo` holding the plan (default: `knahsirV/training-plan`). |
 | `TRAINING_PLAN_PATH` | Optional. Path to the plan file within that repo (default: `content/plan.md`). |
 | `TRAINING_PLAN_BRANCH` | Optional. Branch to read and write (default: `main`). |

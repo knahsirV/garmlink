@@ -109,6 +109,9 @@ async def lifespan(server: FastMCP) -> AsyncIterator[dict]:
         # Reads work without a token; writes need one. "readonly" here means
         # adjustments will reach the Garmin calendar but never the plan document.
         "training_plan": "readwrite" if has_write_token() else "readonly",
+        # Where the plan lives, as configured. Shown raw, so a typo in
+        # PLAN_BACKEND is visible here and not only on the first plan call.
+        "plan_store": os.getenv("PLAN_BACKEND", "github").strip().lower() or "github",
         # Whether the service can recover from a token blob Garmin has started
         # rejecting. garminconnect's login() discards a rejected blob and runs a
         # fresh credential login, but only `if tokens_loaded and username and
@@ -155,8 +158,8 @@ stored summary, or an earlier turn states the athlete's goal race, current block
 swim status or zones, treat that as stale by construction and fetch anyway — a
 remembered training fact was true when it was written and says nothing about
 today. Where recall and the plan disagree, the plan wins; say briefly that it
-did. Never answer a training question from recall, and never fetch the repo over
-the web: `get_training_plan` is the only correct route to this document.
+did. Never answer a training question from recall, and never look for the plan
+on the web: `get_training_plan` is the only correct route to this document.
 
 **Units.** Report distances in miles and pace in min/mile. Garmin returns metres
 and metres per second, so convert: metres / 1609.34 for miles, and 1609.34 /
@@ -182,8 +185,9 @@ a rate computed over a window that reaches too far back is confidently wrong and
 low. The coaching tools report the window they actually covered — quote that one,
 not the one requested.
 
-**The plan is public.** It lives in a public repository, so never write the
-athlete's birth date, age, height or body weight into it. Keep FTP, VO2max,
+**Keep identity out of the plan.** It is shown in places others may see and has
+lived in a public repository, so never write the athlete's birth date, age,
+height or body weight into it. Keep FTP, VO2max,
 threshold HR and the training zones — the coaching needs those and they identify
 far less. `get_user_profile` returns birth date and weight from Garmin; use them
 to reason, never to edit the document.
@@ -231,8 +235,8 @@ mcp.mount(coaching_tools_mcp)
 mcp.mount(today_mcp)
 mcp.mount(changes_mcp)
 # The training plan document. Not a Garmin tool — it reads and writes the
-# plan repo over the GitHub Contents API — but it is what the coaching
-# prompts read their athlete context from, so it ships with them.
+# plan in Firestore or the plan repo, per PLAN_BACKEND — but it is what the
+# coaching prompts read their athlete context from, so it ships with them.
 mcp.mount(plan_mcp)
 
 # Coaching workflows, exposed as MCP prompts rather than tools.

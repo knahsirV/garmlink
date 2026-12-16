@@ -15,8 +15,14 @@ and read the real thing.
 — including a phone, with no repo checked out — lands in the document as well as
 on the Garmin calendar.
 
-This is the only tool module that does not go through `GarminClient`; it talks to
-the GitHub Contents API instead.
+This is the only tool module that does not go through `GarminClient`.
+
+**Two homes, one switch.** `PLAN_BACKEND=github` (the default) reads and writes
+the repo over the GitHub Contents API, as below. `PLAN_BACKEND=firestore` keeps
+the same three parts in the service's own Firestore (`plan_store.py`): no repo
+writes, no GitHub token, every version kept, and a write to several parts is one
+transaction. The tools' arguments and answers are the same either way; `sha` is a
+git blob sha on GitHub and a version number (`v12`) on Firestore.
 """
 
 from __future__ import annotations
@@ -31,7 +37,9 @@ from datetime import date, datetime, time, timedelta, tzinfo
 import httpx
 from fastmcp import FastMCP
 
+from .. import plan_store
 from ..cache import TTLCache
+from ..schedule import planned_session
 
 mcp = FastMCP("plan")
 
@@ -64,7 +72,8 @@ _TIMEOUT = httpx.Timeout(10.0)
 # quietly dropping the tail.
 _SHRINK_FLOOR = 0.7
 
-# The plan lives in a public repository. It once carried the athlete's birth
+# The plan lived in a public repository (and still does under PLAN_BACKEND=github),
+# and the artifact that shows it can be shared. It once carried the athlete's birth
 # date, height and weight in every commit since the first, and removing them
 # took a history rewrite that still left orphaned commits reachable — a write
 # here is effectively permanent, which is why these block rather than warn the
@@ -126,9 +135,48 @@ def _config() -> dict:
     }
 
 
+def backend() -> str:
+    """'github' or 'firestore'. Anything else is a misconfiguration, said loudly."""
+    value = os.getenv("PLAN_BACKEND", "github").strip().lower() or "github"
+    if value not in ("github", "firestore"):
+        raise PlanError(f"PLAN_BACKEND must be 'github' or 'firestore', not {value!r}.")
+    return value
+
+
+_store: plan_store.DocStore | None = None
+
+
+def set_plan_store(store: plan_store.DocStore | None) -> None:
+    """Tests inject a MemoryStore here; production builds a FirestoreStore lazily."""
+    global _store
+    _store = store
+
+
+def _plan_store() -> plan_store.DocStore:
+    global _store
+    if _store is None:
+        _store = plan_store.FirestoreStore()
+    return _store
+
+
 def has_write_token() -> bool:
-    """Whether writes are configured. Reported in the startup log line."""
+    """Whether the plan can be written. Reported in the startup log line.
+
+    Firestore needs no token: the service account that runs the server owns it.
+    """
+    try:
+        if backend() == "firestore":
+            return True
+    except PlanError:
+        return False
     return bool(_config()["token"])
+
+
+def _athlete_today() -> date:
+    # Imported here: today.py imports this module. Tests patch today._today.
+    from . import today
+
+    return today._today()
 
 
 def _headers(token: str) -> dict[str, str]:
@@ -222,7 +270,7 @@ def validate_plan_update(
         if added:
             raise PlanError(
                 "Refusing to write: this adds what looks like personal data to a "
-                "public repository — " + "; ".join(added) + ". The plan documents "
+                "plan that may be shared — " + "; ".join(added) + ". The plan documents "
                 "training, not identity: keep FTP, VO2max, threshold HR and the "
                 "zones, and leave out birth date, age, height and body weight. "
                 "Remove it and resend. If this is a false positive (a lifting "
@@ -347,6 +395,19 @@ async def _fetch_plan() -> dict:
 async def load_plan(*, fresh: bool = False) -> dict:
     """The current plan, cached unless `fresh`. Raises PlanError or httpx.HTTPError."""
     cfg = _config()
+    if backend() == "firestore":
+        # Uncached: two instances can serve at once, and a read here is cheap.
+        try:
+            parts = await plan_store.load_parts(_plan_store(), cfg["paths"])
+        except plan_store.PlanStoreError as exc:
+            raise PlanError(str(exc)) from exc
+        return {
+            "markdown": "\n\n".join(part["markdown"] for part in parts),
+            "parts": parts,
+            "sha": parts[0]["sha"],
+            "path": parts[0]["path"],
+            "store": "firestore",
+        }
     keys = [_cache_key(path) for path in cfg["paths"]]
     if not fresh and all(_cache.contains(key) for key in keys):
         cached = [_cache.get(key) for key in keys]
@@ -425,6 +486,115 @@ async def load_plan_as_of(days: list[date], zone: tzinfo) -> dict[date, str | No
     return {day: texts.get(sha) for day, sha in chosen.items()}
 
 
+async def planned_as_of(
+    days: list[date], zone: tzinfo, current: str
+) -> dict[date, dict | None]:
+    """What the plan said for each day, as it stood at the end of that day.
+
+    `current` is the primary part's text now. On GitHub this reads old commits;
+    on Firestore, the frozen day records. Raises PlanError or httpx.HTTPError.
+    """
+    if backend() == "firestore":
+        try:
+            return await plan_store.planned_as_of(_plan_store(), days, current)
+        except plan_store.PlanStoreError as exc:
+            raise PlanError(str(exc)) from exc
+    texts = await load_plan_as_of(days, zone)
+    return {
+        day: planned_session(text, day) if (text := texts.get(day, current)) else None
+        for day in days
+    }
+
+
+async def write_plan_parts(writes: list[dict], message: str) -> dict:
+    """Write several parts that belong together: a change and its log line.
+
+    `writes` items are {path, markdown, base_sha}. On Firestore they commit as
+    one transaction, so either all land or none does. On GitHub they are
+    separate commits in order, and a failure after the first is reported in
+    `unfinished` rather than undone. Returns {"status": "written", ...} or
+    {"error": ...} when nothing was written.
+    """
+    if backend() == "firestore":
+        try:
+            written = await plan_store.write_parts(
+                _plan_store(), _config()["paths"], writes, message, _athlete_today())
+        except plan_store.StaleWrite as exc:
+            return {"error": f"The plan changed since it was read: {exc} Nothing was written."}
+        except plan_store.PlanStoreError as exc:
+            return {"error": str(exc)}
+        except Exception as exc:  # noqa: BLE001 - Firestore's own errors
+            return {"error": f"Could not write the plan to Firestore: {type(exc).__name__}."}
+        return {"status": "written", "store": "firestore", "parts": written}
+
+    results, unfinished = [], []
+    for w in writes:
+        result = await _github_put(w["path"], w["markdown"], w["base_sha"], message)
+        if "error" in result:
+            if not results:
+                return result
+            unfinished.append(f"{w['path']} was not written: {result['error']}")
+            break
+        results.append(result)
+    out = {"status": "written", "store": "github", "parts": results,
+           "commit_url": results[0].get("commit_url")}
+    if unfinished:
+        out["unfinished"] = unfinished
+    return out
+
+
+async def _github_put(target: str, markdown: str, base_sha: str, message: str) -> dict:
+    """PUT one part to the GitHub Contents API. A result or {"error": ...}."""
+    cfg = _config()
+    url = f"{_API}/repos/{cfg['repo']}/contents/{target}"
+    payload = {
+        "message": message,
+        "content": base64.b64encode(markdown.encode("utf-8")).decode("ascii"),
+        "branch": cfg["branch"],
+    }
+    # GitHub creates the file when `sha` is absent and updates it when present.
+    if base_sha:
+        payload["sha"] = base_sha
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as http:
+            response = await http.put(
+                url, json=payload, headers=_headers(cfg["token"])
+            )
+    except httpx.HTTPError as exc:
+        return {"error": f"Could not reach GitHub to write the plan: {exc}"}
+
+    # GitHub uses 409 for a stale sha. The check above catches the common case,
+    # but a push landing between that read and this write still ends up here.
+    if response.status_code == 409:
+        return {
+            "error": "The plan changed while this write was in flight. Call "
+            "get_training_plan again, re-apply the edit, and retry."
+        }
+    if response.status_code in (401, 403):
+        return {
+            "error": "GitHub refused the write "
+            f"({response.status_code}). TRAINING_PLAN_GITHUB_TOKEN needs "
+            "Contents: read and write on this repository."
+        }
+    if response.status_code not in (200, 201):
+        return {
+            "error": f"GitHub returned {response.status_code} writing {target}."
+        }
+
+    # The document just changed; the next reader must not get the old one.
+    _cache.invalidate("get_training_plan")
+
+    commit = response.json().get("commit", {})
+    return {
+        "status": "written",
+        "store": "github",
+        "commit_sha": commit.get("sha"),
+        "commit_url": commit.get("html_url"),
+        "repo": cfg["repo"],
+        "path": target,
+    }
+
+
 @mcp.tool()
 async def get_training_plan() -> dict:
     """
@@ -435,7 +605,7 @@ async def get_training_plan() -> dict:
     Call it even if you believe you already know the athlete's goals: remembered or
     summarized training facts are stale by construction, because the plan changes and
     the copy does not. This tool is also the only correct way to read the document —
-    fetching the repository over the web returns an HTML page, not the plan.
+    fetching the plan's old repository over the web returns an HTML page, not the plan.
 
     The document is split across several files by how often they change. `markdown`
     is all of them joined in render order and is what you want for reading. `parts`
@@ -482,8 +652,8 @@ async def update_training_plan(
         allow_shrink: Permit a new version more than 30% shorter than the current
                       one. Off by default, because that is normally truncation.
         allow_personal_data: Permit text that looks like a birth date, age, height
-                      or body weight. Off by default — this plan is in a PUBLIC
-                      repository, so never record those; keep FTP, VO2max,
+                      or body weight. Off by default — this plan may be shared
+                      and has lived in a public repository, so never record those; keep FTP, VO2max,
                       threshold HR and the zones, which the coaching needs and
                       which identify far less. Only set this for a genuine false
                       positive, such as a lifting load in pounds.
@@ -491,7 +661,11 @@ async def update_training_plan(
     Returns the commit URL and any render warnings for the plan's PWA.
     """
     cfg = _config()
-    if not cfg["token"]:
+    try:
+        store = backend()
+    except PlanError as exc:
+        return {"error": str(exc)}
+    if store == "github" and not cfg["token"]:
         return {
             "error": "The plan is readable but not writable: "
             "TRAINING_PLAN_GITHUB_TOKEN is not configured on this server."
@@ -506,7 +680,7 @@ async def update_training_plan(
         }
 
     try:
-        current = await _fetch_plan()
+        current = await load_plan(fresh=True)
         existing = next(
             (part for part in current["parts"] if part["path"] == target), None
         )
@@ -530,7 +704,7 @@ async def update_training_plan(
             if added:
                 raise PlanError(
                     "Refusing to write: this adds what looks like personal data "
-                    "to a public repository — " + "; ".join(added) + ". The plan "
+                    "to a plan that may be shared — " + "; ".join(added) + ". The plan "
                     "documents training, not identity: keep FTP, VO2max, "
                     "threshold HR and the zones, and leave out birth date, age, "
                     "height and body weight. Remove it and resend. If this is a "
@@ -556,52 +730,18 @@ async def update_training_plan(
             "changed in between."
         }
 
-    url = f"{_API}/repos/{cfg['repo']}/contents/{target}"
-    payload = {
-        "message": message,
-        "content": base64.b64encode(markdown.encode("utf-8")).decode("ascii"),
-        "branch": cfg["branch"],
-    }
-    # GitHub creates the file when `sha` is absent and updates it when present.
-    if base_sha:
-        payload["sha"] = base_sha
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as http:
-            response = await http.put(
-                url, json=payload, headers=_headers(cfg["token"])
-            )
-    except httpx.HTTPError as exc:
-        return {"error": f"Could not reach GitHub to write the plan: {exc}"}
+    if store == "firestore":
+        written = await write_plan_parts(
+            [{"path": target, "markdown": markdown, "base_sha": base_sha}], message)
+        if "error" in written:
+            return written
+        result = {"status": "written", "store": "firestore", "path": target,
+                  "sha": written["parts"][0]["sha"]}
+    else:
+        result = await _github_put(target, markdown, base_sha, message)
+        if "error" in result:
+            return result
 
-    # GitHub uses 409 for a stale sha. The check above catches the common case,
-    # but a push landing between that read and this write still ends up here.
-    if response.status_code == 409:
-        return {
-            "error": "The plan changed while this write was in flight. Call "
-            "get_training_plan again, re-apply the edit, and retry."
-        }
-    if response.status_code in (401, 403):
-        return {
-            "error": "GitHub refused the write "
-            f"({response.status_code}). TRAINING_PLAN_GITHUB_TOKEN needs "
-            "Contents: read and write on this repository."
-        }
-    if response.status_code not in (200, 201):
-        return {
-            "error": f"GitHub returned {response.status_code} writing {target}."
-        }
-
-    # The document just changed; the next reader must not get the old one.
-    _cache.invalidate("get_training_plan")
-
-    commit = response.json().get("commit", {})
-    result = {
-        "status": "written",
-        "commit_sha": commit.get("sha"),
-        "commit_url": commit.get("html_url"),
-        "repo": cfg["repo"],
-        "path": target,
-    }
     warnings = render_warnings(markdown)
     if warnings:
         result["render_warnings"] = warnings

@@ -25,11 +25,12 @@ claude.ai chat ─┐
 - **The plan's tables are read in two places**, `server/src/garmlink/schedule.py`
   and `web/plan-lib/plan.js`, both binding tables by column name. Change a
   table's columns and both need to change, in the same commit.
-- **The plan document** is still markdown in the separate public repo
-  `knahsirV/training-plan` (`content/plan.md`, `reference.md`, `log.md`), read
-  and written by `server/src/garmlink/tools/plan.py` over the GitHub Contents
-  API. Moving it into Firestore as structured records is the next phase; until
-  then, the rules in `server/CLAUDE.md` about the plan hold.
+- **The plan document** is three markdown parts (`content/plan.md`,
+  `reference.md`, `log.md`), read and written only by
+  `server/src/garmlink/tools/plan.py`. `PLAN_BACKEND` says where they live:
+  `github` (the default, the public repo `knahsirV/training-plan`) or
+  `firestore` (the service's own database, private, every version kept, past
+  days frozen). `server/scripts/migrate_plan.py` moves it from one to the other.
 
 ## Privacy
 

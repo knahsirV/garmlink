@@ -27,7 +27,7 @@ from ..schedule import (
 )
 from ..sports import summarize_activity
 from .insights import recovery_for
-from .plan import PlanError, load_plan, load_plan_as_of
+from .plan import PlanError, load_plan, planned_as_of
 
 mcp = FastMCP("today")
 
@@ -64,17 +64,14 @@ async def _review(
     current = plan["parts"][0]["markdown"]
     note = None
     try:
-        texts = await load_plan_as_of(past, _zone())
+        before = await planned_as_of(past, _zone(), current)
     except (PlanError, httpx.HTTPError) as exc:
-        texts = {d: current for d in past}
+        before = {d: planned_session(current, d) for d in past}
         note = (
             f"Plan history was unavailable ({exc}), so past days are judged by "
             "today's plan, which may not be what was planned at the time."
         )
-    plans = {
-        d: planned_session(text, d) if (text := texts.get(d, current)) else None
-        for d in days
-    }
+    plans = {d: before[d] if d in before else planned_session(current, d) for d in days}
     result = compare(plans, activities, today=today, cap=easy_hr_cap(plan["markdown"]))
     if note:
         result["warning"] = note
