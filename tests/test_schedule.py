@@ -332,6 +332,13 @@ def test_missing_history_is_said_out_loud():
     assert "history was unavailable" in out["warning"], out
 
 
+def test_looking_ahead_does_not_call_the_days_between_missed():
+    out = _call("get_today", {"date_str": "2027-01-07"})
+    status = {s["date"]: s["status"] for s in out["last_3_days"]["sessions"]}
+    assert status == {"2027-01-04": "done", "2027-01-05": "to do",
+                      "2027-01-06": "to do"}, out
+
+
 def test_get_today_joins_everything_and_stays_small():
     out = _call("get_today", {"date_str": "2027-01-05"})
     assert out["planned"]["session"] == "Run: Quality", out

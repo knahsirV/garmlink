@@ -137,7 +137,9 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
     if isinstance(activities, BaseException):
         out["last_3_days"] = None
     else:
-        review = await _review(start, day, day, plan, activities)
+        # The real date, not `day`: looking ahead, the days between are still to
+        # do, not missed.
+        review = await _review(start, day, _today(), plan, activities)
         today_key = day.isoformat()
         todays = [s for s in review["sessions"] if s["date"] == today_key]
         done = [s["planned"] for s in todays if s["status"] in ("done", "moved")]
