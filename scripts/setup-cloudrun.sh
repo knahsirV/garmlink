@@ -274,7 +274,7 @@ Push to main (or run the workflow manually) to deploy.
 
 Access is GitHub OAuth: add <url>/mcp as a custom connector in claude.ai, or
 `claude mcp add --transport http garmlink <url>/mcp`, and complete the browser
-flow. Only logins in GITHUB_ALLOWED_USERS are admitted. There is no bearer
+flow. Only account IDs in GITHUB_ALLOWED_USER_IDS are admitted. There is no bearer
 token to copy.
 
 Check the service without completing an OAuth flow:

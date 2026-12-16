@@ -47,7 +47,7 @@ Prerequisites: [gcloud](https://cloud.google.com/sdk/docs/install) and
    ```
    It prompts for `GARMIN_EMAIL`, `GARMIN_PASSWORD` and `GARMIN_TOKENS_JSON`. The OAuth variables
    in the table below — `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
-   `GITHUB_ALLOWED_USERS`, `PUBLIC_BASE_URL`, `READYZ_TOKEN` — aren't managed
+   `GITHUB_ALLOWED_USER_IDS`, `PUBLIC_BASE_URL`, `READYZ_TOKEN` — aren't managed
    by this script yet, so set them by hand before deploying, with
    `gcloud run services update garmlink --set-env-vars/--set-secrets`. The same
    applies to `TRAINING_PLAN_GITHUB_TOKEN` — without it the plan document is
@@ -129,7 +129,7 @@ Auth is GitHub OAuth now — there is no bearer token to paste into a client.
 **claude.ai (web and mobile):** Settings → Connectors → Add custom connector,
 then paste `https://<your-cloud-run-url>/mcp`. claude.ai drives the GitHub
 OAuth flow itself; sign in with a GitHub account listed in
-`GITHUB_ALLOWED_USERS`.
+`GITHUB_ALLOWED_USER_IDS`.
 
 **Claude Desktop / Claude Code:** add the server with no `headers` field —
 the client opens a browser for the same OAuth flow on first use. Add to
@@ -236,7 +236,7 @@ never reach the plan document.
 | `GARMIN_PASSWORD` | **Recommended in production.** Never used while the token blob works — it is the recovery path. garminconnect discards a blob the API has begun rejecting and logs in with credentials instead, but only when a password is set; without one an expired blob fails every tool call until someone re-seeds `GARMIN_TOKENS_JSON` by hand. The library drops it from memory once a login succeeds. The `startup` line reports `"garmin_password":"set"` when it is wired up. |
 | `GITHUB_CLIENT_ID` | **Required** (unless `ALLOW_UNAUTHENTICATED=1`). Client ID of the GitHub OAuth App backing the claude.ai connector. |
 | `GITHUB_CLIENT_SECRET` | **Required.** That app's client secret. |
-| `GITHUB_ALLOWED_USERS` | **Required.** Comma-separated GitHub logins allowed to use the server — the only access control once OAuth is on, so it fails closed: a blank value or a list naming nobody (e.g. `,,`) both abort startup. |
+| `GITHUB_ALLOWED_USER_IDS` | **Required.** Comma-separated numeric GitHub account IDs allowed to use the server (`gh api users/<login> --jq .id`) — the only access control once OAuth is on, so it fails closed: a blank value, a list naming nobody (e.g. `,,`) or an entry that isn't a number all abort startup. IDs rather than logins because a renamed account frees its login for anyone to register. The old `GITHUB_ALLOWED_USERS` (logins) is no longer read, and setting it alone aborts startup. |
 | `PUBLIC_BASE_URL` | **Required.** The service's externally reachable URL, e.g. `https://garmlink-moz6szqd6q-uc.a.run.app`. OAuth callback URLs (`/auth/callback`) are derived from it. |
 | `READYZ_TOKEN` | **Required.** Bearer token guarding `/readyz`, checked independently of OAuth so it still answers when the OAuth layer itself is broken. |
 | `ALLOW_UNAUTHENTICATED` | Set to `1` to run with no authentication, skipping the five variables above. Localhost development only — never on a public address. |

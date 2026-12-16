@@ -34,9 +34,9 @@ class AllowlistedGitHubTokenVerifier(GitHubTokenVerifier):
     call instead of whenever the token happens to expire.
     """
 
-    def __init__(self, *, allowed_logins: frozenset[str], **kwargs) -> None:
+    def __init__(self, *, allowed_ids: frozenset[str], **kwargs) -> None:
         super().__init__(**kwargs)
-        self._allowed = allowed_logins
+        self._allowed = allowed_ids
 
     async def verify_token(self, token: str) -> AccessToken | None:
         result = await super().verify_token(token)
@@ -44,15 +44,18 @@ class AllowlistedGitHubTokenVerifier(GitHubTokenVerifier):
             # Invalid, expired, or GitHub is unreachable. Already the 401 path.
             return None
 
-        login = (result.claims or {}).get("login")
-        if not login or login not in self._allowed:
-            # The login is a public GitHub username, not a credential, and it is
-            # the single most useful field when a connector stops working. The
-            # presented token is deliberately never logged.
+        # `sub` is GitHub's numeric account ID, set by the parent from /user.
+        claims = result.claims or {}
+        account_id = str(claims.get("sub") or "")
+        if not account_id or account_id not in self._allowed:
+            # The login and ID are public GitHub identifiers, not credentials,
+            # and they are the most useful fields when a connector stops
+            # working. The presented token is deliberately never logged.
             logger.warning("auth.reject", extra={"fields": {
                 "path": "/mcp",
                 "reason": "not_allowlisted",
-                "login": login or "unknown",
+                "login": claims.get("login") or "unknown",
+                "account_id": account_id or "unknown",
             }})
             return None
 
@@ -68,7 +71,7 @@ GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
 
 _REQUIRED = ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
-             "PUBLIC_BASE_URL", "GITHUB_ALLOWED_USERS")
+             "PUBLIC_BASE_URL", "GITHUB_ALLOWED_USER_IDS")
 
 
 def _require(name: str) -> str:
@@ -80,6 +83,28 @@ def _require(name: str) -> str:
             f"To run without auth on localhost, set ALLOW_UNAUTHENTICATED=1."
         )
     return value
+
+
+def _parse_allowed_ids(raw: str) -> frozenset[str]:
+    """The comma-separated account IDs, refusing anything that is not one.
+
+    A login pasted here by mistake would match nobody, which is safe but reads
+    as "OAuth is broken". Failing at startup says what is actually wrong.
+    """
+    entries = [entry.strip() for entry in raw.split(",") if entry.strip()]
+    not_ids = [entry for entry in entries if not entry.isdigit()]
+    if not_ids:
+        raise RuntimeError(
+            "GITHUB_ALLOWED_USER_IDS takes numeric GitHub account IDs, not "
+            f"logins: {', '.join(not_ids)}. `gh api users/<login> --jq .id` "
+            "gives the ID."
+        )
+    if not entries:
+        raise RuntimeError(
+            "GITHUB_ALLOWED_USER_IDS must name at least one GitHub account ID. "
+            "It is the only access control on this server."
+        )
+    return frozenset(entries)
 
 
 def build_oauth_store() -> AsyncKeyValue:
@@ -127,17 +152,18 @@ def build_auth_provider() -> AuthProvider | None:
     if os.getenv("ALLOW_UNAUTHENTICATED") == "1":
         return None
 
+    if os.getenv("GITHUB_ALLOWED_USERS") and not os.getenv("GITHUB_ALLOWED_USER_IDS", "").strip():
+        # The login allowlist this replaced. Refusing beats quietly admitting
+        # nobody: the fix is one lookup away, so name it.
+        raise RuntimeError(
+            "GITHUB_ALLOWED_USERS (logins) is no longer read. Set "
+            "GITHUB_ALLOWED_USER_IDS to the numeric GitHub account IDs instead: "
+            "`gh api users/<login> --jq .id` gives one."
+        )
+
     values = {name: _require(name) for name in _REQUIRED}
 
-    allowed = frozenset(
-        login.strip() for login in values["GITHUB_ALLOWED_USERS"].split(",")
-        if login.strip()
-    )
-    if not allowed:
-        raise RuntimeError(
-            "GITHUB_ALLOWED_USERS must name at least one GitHub login. "
-            "It is the only access control on this server."
-        )
+    allowed = _parse_allowed_ids(values["GITHUB_ALLOWED_USER_IDS"])
 
     store = build_oauth_store()
     deps.set_oauth_store(store)
@@ -148,7 +174,7 @@ def build_auth_provider() -> AuthProvider | None:
         upstream_client_id=values["GITHUB_CLIENT_ID"],
         upstream_client_secret=values["GITHUB_CLIENT_SECRET"],
         token_verifier=AllowlistedGitHubTokenVerifier(
-            allowed_logins=allowed,
+            allowed_ids=allowed,
             required_scopes=["user"],
             # Without this, `verify_token` hits api.github.com/user and
             # .../user/repos on *every* request (OAuthProxy.load_access_token
@@ -156,7 +182,7 @@ def build_auth_provider() -> AuthProvider | None:
             # caps the service at ~2,500 MCP requests/hour against GitHub's
             # 5,000/hr limit. Caching does NOT weaken the allowlist: `_allowed`
             # is re-checked in `verify_token` above on every call regardless of
-            # whether the parent returned a cached `AccessToken`, so a login
+            # whether the parent returned a cached `AccessToken`, so an account
             # removed from the allowlist is still denied on its very next
             # request. Do not "fix" this back to None for security reasons.
             cache_ttl_seconds=300,

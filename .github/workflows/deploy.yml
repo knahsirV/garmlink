@@ -160,7 +160,7 @@ jobs:
             --cpu=1 \
             --timeout=3600 \
             --set-secrets=GARMIN_EMAIL=GARMIN_EMAIL:latest,GARMIN_PASSWORD=GARMIN_PASSWORD:latest,GARMIN_TOKENS_JSON=GARMIN_TOKENS_JSON:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,READYZ_TOKEN=READYZ_TOKEN:latest,TRAINING_PLAN_GITHUB_TOKEN=TRAINING_PLAN_GITHUB_TOKEN:latest \
-            --set-env-vars=PUBLIC_BASE_URL=https://garmlink-moz6szqd6q-uc.a.run.app,GITHUB_ALLOWED_USERS=knahsirV \
+            --set-env-vars=PUBLIC_BASE_URL=https://garmlink-moz6szqd6q-uc.a.run.app,GITHUB_ALLOWED_USER_IDS=64799319 \
             --quiet
 
       - name: Show service URL

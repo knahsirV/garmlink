@@ -34,7 +34,8 @@ from garmlink.auth_provider import (  # noqa: E402
     resolve_readyz_token,
 )
 
-ALLOWED = "knahsirV"
+ALLOWED = "64799319"  # an account ID; the login is only a label
+LOGIN = "knahsirV"
 
 
 class _CapturedLogs:
@@ -61,10 +62,10 @@ class _CapturedLogs:
         return [r for r in self.records if r.getMessage() == msg]
 
 
-def _token(login: str | None) -> AccessToken:
-    claims = {"sub": "1"}
-    if login is not None:
-        claims["login"] = login
+def _token(account_id: str | None, login: str = LOGIN) -> AccessToken:
+    claims = {"login": login}
+    if account_id is not None:
+        claims["sub"] = account_id
     return AccessToken(
         token="upstream-token", client_id="1", scopes=["user"],
         expires_at=None, claims=claims,
@@ -82,29 +83,44 @@ def _verify(verifier, token="tok"):
     return asyncio.run(verifier.verify_token(token))
 
 
-def test_allowlisted_login_passes_through():
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset({ALLOWED}))
+def test_allowlisted_account_passes_through():
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
     with _parent_returns(_token(ALLOWED)):
         result = _verify(v)
     assert result is not None
-    assert result.claims["login"] == ALLOWED
+    assert result.claims["sub"] == ALLOWED
 
 
-def test_non_allowlisted_login_is_rejected():
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset({ALLOWED}))
-    with _parent_returns(_token("someone-else")), _CapturedLogs() as logs:
+def test_non_allowlisted_account_is_rejected():
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
+    with _parent_returns(_token("999", login="someone-else")), _CapturedLogs() as logs:
         result = _verify(v)
     assert result is None, "a valid GitHub token is not an authorised one"
     rejects = logs.with_message("auth.reject")
     assert rejects, "a rejection must be explained in the logs"
     assert rejects[0].fields["reason"] == "not_allowlisted", rejects[0].fields
     assert rejects[0].fields["login"] == "someone-else", rejects[0].fields
+    assert rejects[0].fields["account_id"] == "999", rejects[0].fields
+
+
+def test_allowlisted_login_on_another_account_is_rejected():
+    # The reason for IDs: a renamed account frees its login, and whoever
+    # registers it next must not inherit the access.
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
+    with _parent_returns(_token("999", login=LOGIN)):
+        assert _verify(v) is None
+
+
+def test_renamed_account_keeps_access():
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
+    with _parent_returns(_token(ALLOWED, login="a-new-name")):
+        assert _verify(v) is not None
 
 
 def test_rejection_log_never_contains_the_presented_token():
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset({ALLOWED}))
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
     presented = "gho_" + "b" * 36
-    with _parent_returns(_token("someone-else")), _CapturedLogs() as logs:
+    with _parent_returns(_token("999", login="someone-else")), _CapturedLogs() as logs:
         _verify(v, token=presented)
     for record in logs.records:
         assert presented not in str(getattr(record, "fields", {})), record.fields
@@ -113,20 +129,20 @@ def test_rejection_log_never_contains_the_presented_token():
 
 def test_invalid_token_stays_rejected():
     # The parent already returned None: bad token, expired, or GitHub is down.
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset({ALLOWED}))
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
     with _parent_returns(None):
         assert _verify(v) is None
 
 
-def test_missing_login_claim_fails_closed():
+def test_missing_account_id_fails_closed():
     # A shape change upstream must deny, not raise and not admit.
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset({ALLOWED}))
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset({ALLOWED}))
     with _parent_returns(_token(None)):
         assert _verify(v) is None
 
 
 def test_empty_allowlist_admits_nobody():
-    v = AllowlistedGitHubTokenVerifier(allowed_logins=frozenset())
+    v = AllowlistedGitHubTokenVerifier(allowed_ids=frozenset())
     with _parent_returns(_token(ALLOWED)):
         assert _verify(v) is None
 
@@ -139,7 +155,7 @@ GOOD_ENV = {
     "GITHUB_CLIENT_ID": "Ov23liTEST",
     "GITHUB_CLIENT_SECRET": "s" * 40,
     "PUBLIC_BASE_URL": "https://garmlink-moz6szqd6q-uc.a.run.app",
-    "GITHUB_ALLOWED_USERS": ALLOWED,
+    "GITHUB_ALLOWED_USER_IDS": ALLOWED,
     "READYZ_TOKEN": "r" * 64,
 }
 
@@ -147,7 +163,7 @@ GOOD_ENV = {
 @contextmanager
 def _env(**overrides):
     """Set exactly the given environment, restoring whatever was there."""
-    keys = set(GOOD_ENV) | {"ALLOW_UNAUTHENTICATED"} | set(overrides)
+    keys = set(GOOD_ENV) | {"ALLOW_UNAUTHENTICATED", "GITHUB_ALLOWED_USERS"} | set(overrides)
     old = {k: os.environ.get(k) for k in keys}
     try:
         for k in keys:
@@ -166,7 +182,7 @@ def _env(**overrides):
 
 def test_each_missing_variable_aborts_startup():
     for missing in ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET",
-                    "PUBLIC_BASE_URL", "GITHUB_ALLOWED_USERS"):
+                    "PUBLIC_BASE_URL", "GITHUB_ALLOWED_USER_IDS"):
         env = dict(GOOD_ENV)
         env.pop(missing)
         with _env(**env):
@@ -179,11 +195,11 @@ def test_each_missing_variable_aborts_startup():
 
 
 def test_blank_variable_aborts_startup():
-    with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USERS": "   "}):
+    with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USER_IDS": "   "}):
         try:
             build_auth_provider()
         except RuntimeError as exc:
-            assert "GITHUB_ALLOWED_USERS" in str(exc)
+            assert "GITHUB_ALLOWED_USER_IDS" in str(exc)
         else:
             raise AssertionError("a blank allowlist must abort startup")
 
@@ -191,13 +207,35 @@ def test_blank_variable_aborts_startup():
 def test_comma_only_allowlist_aborts_startup():
     # ",,," is non-empty but names nobody. Serving nobody is fine; serving
     # everybody would not be, so this must not fall through to an empty set.
-    with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USERS": " , , "}):
+    with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USER_IDS": " , , "}):
         try:
             build_auth_provider()
         except RuntimeError as exc:
-            assert "GITHUB_ALLOWED_USERS" in str(exc)
+            assert "GITHUB_ALLOWED_USER_IDS" in str(exc)
         else:
             raise AssertionError("an allowlist naming nobody must abort startup")
+
+
+def test_a_login_in_the_id_allowlist_aborts_startup():
+    with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USER_IDS": f"{ALLOWED}, {LOGIN}"}):
+        try:
+            build_auth_provider()
+        except RuntimeError as exc:
+            assert LOGIN in str(exc) and "numeric" in str(exc), str(exc)
+        else:
+            raise AssertionError("a login where an ID belongs must abort startup")
+
+
+def test_old_login_allowlist_alone_aborts_startup_with_a_pointer():
+    env = dict(GOOD_ENV)
+    env.pop("GITHUB_ALLOWED_USER_IDS")
+    with _env(**env, GITHUB_ALLOWED_USERS=LOGIN):
+        try:
+            build_auth_provider()
+        except RuntimeError as exc:
+            assert "GITHUB_ALLOWED_USER_IDS" in str(exc), str(exc)
+        else:
+            raise AssertionError("the retired login allowlist must not start the server")
 
 
 def test_allow_unauthenticated_returns_no_provider():
@@ -241,7 +279,7 @@ def _no_gcp_credentials():
 
 def test_complete_config_builds_a_provider_with_the_allowlist():
     try:
-        with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USERS": f"{ALLOWED}, second-user "}):
+        with _env(**{**GOOD_ENV, "GITHUB_ALLOWED_USER_IDS": f"{ALLOWED}, 12345 "}):
             with _no_gcp_credentials():
                 provider = build_auth_provider()
         assert provider is not None
@@ -250,8 +288,8 @@ def test_complete_config_builds_a_provider_with_the_allowlist():
         # this fails in CI rather than the wiring breaking silently in production.
         verifier = provider._token_validator
         assert isinstance(verifier, AllowlistedGitHubTokenVerifier)
-        # Whitespace around comma-separated logins must not create phantom entries.
-        assert verifier._allowed == frozenset({ALLOWED, "second-user"})
+        # Whitespace around comma-separated IDs must not create phantom entries.
+        assert verifier._allowed == frozenset({ALLOWED, "12345"})
         # server.py's lifespan closes whatever deps.get_oauth_store() returns on
         # shutdown, so the builder registering anything other than the exact
         # store it wired into the proxy would leak the real one or close a
