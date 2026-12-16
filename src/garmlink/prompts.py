@@ -737,8 +737,10 @@ Choose exactly one, and name it:
   old calendar entry with `unschedule_workout`, then place the new one with
   `schedule_workout`.
 - **Move** — the session is right but today is wrong. Find a better day in the
-  week, then `unschedule_workout` followed by `schedule_workout`. Check what is
-  already on the target day first, and say what the knock-on effect is.
+  week and call `preview_session_change`. Show the result and its warnings, then
+  `apply_session_change` after a yes. That writes the plan, the log and the
+  calendar, so skip the separate plan write below. Skipping a session works the
+  same way.
 
 Bias toward **keep**. Readiness scores are noisy, and a plan that gets rewritten
 every time HRV dips is not a plan. Soften or move on a clear signal — not on a

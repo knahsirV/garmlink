@@ -107,6 +107,12 @@ jobs:
           ALLOW_UNAUTHENTICATED: '1'
         run: python tests/test_schedule.py
 
+      - name: Moving and skipping a session
+        env:
+          GARMIN_EMAIL: test@example.invalid
+          ALLOW_UNAUTHENTICATED: '1'
+        run: python tests/test_changes.py
+
       # A casual "swap today's workout" request never goes through the
       # adapt_plan prompt, and the workout tools never touch the plan
       # document — this resident string is the only thing standing between

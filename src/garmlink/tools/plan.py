@@ -344,11 +344,11 @@ async def _fetch_plan() -> dict:
     }
 
 
-async def load_plan() -> dict:
-    """The current plan, cached. Raises PlanError or httpx.HTTPError."""
+async def load_plan(*, fresh: bool = False) -> dict:
+    """The current plan, cached unless `fresh`. Raises PlanError or httpx.HTTPError."""
     cfg = _config()
     keys = [_cache_key(path) for path in cfg["paths"]]
-    if all(_cache.contains(key) for key in keys):
+    if not fresh and all(_cache.contains(key) for key in keys):
         cached = [_cache.get(key) for key in keys]
         parts = [part for part in cached if part is not None]
         if parts:

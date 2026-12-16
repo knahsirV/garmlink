@@ -184,6 +184,9 @@ def _redact_value(value: Any) -> Any:
 # happened, roughly this big — and none of the content.
 _OPAQUE_ARGS: frozenset[tuple[str, str]] = frozenset({
     ("update_training_plan", "markdown"),
+    # Why a session was moved or skipped, in the athlete's own words.
+    ("preview_session_change", "reason"),
+    ("apply_session_change", "reason"),
 })
 
 

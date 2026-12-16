@@ -34,6 +34,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_logging.p
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_coaching.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_schedule.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_changes.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -81,6 +82,12 @@ checking CI + the Docker image (both 3.12).
   cannot read. Change a table's columns and both need to know.
 - `tools/today.py` — `get_today` and `get_plan_vs_actual`. Past days are judged by
   the plan **as it stood that day**, read from the plan repo's commit history.
+- `plan_edit.py` — moving or skipping one session as an edit to the plan's text.
+  Pure. It only ever writes the "Date / Session" table; the template stays as is.
+- `tools/changes.py` — `preview_session_change` and `apply_session_change`: the
+  plan, the log and the Garmin calendar in one approved change. The `token` ties
+  the write to the preview: if the plan or calendar moved since, it refuses. The
+  order of the writes is what makes a failure recoverable, so keep it.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector
   users; Garmin token storage (Firestore in prod, file locally).
 

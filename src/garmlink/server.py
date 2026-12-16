@@ -32,6 +32,7 @@ from .tools.workouts import mcp as workouts_mcp
 from .tools.profile import mcp as profile_mcp
 from .tools.insights import mcp as insights_mcp
 from .tools.coaching import mcp as coaching_tools_mcp
+from .tools.changes import mcp as changes_mcp
 from .tools.today import mcp as today_mcp
 from .tools.plan import has_write_token, mcp as plan_mcp
 from .prompts import mcp as coaching_mcp
@@ -190,6 +191,12 @@ to reason, never to edit the document.
 **Writes wait.** Every tool that changes a workout, the calendar or the plan
 document shows the change and waits for an explicit yes first.
 
+**To move or skip one planned session, call `preview_session_change`.** Show what
+it returns, warnings included, and after a yes call `apply_session_change` with
+the same arguments and its `token`. It updates the plan, the log and the Garmin
+calendar together, so nothing further needs recording. Use the separate tools
+below only for what it cannot do, such as changing a workout's contents.
+
 **A Garmin-side change is invisible to the plan.** `schedule_workout`,
 `unschedule_workout`, `create_workout` and `update_workout` only ever touch the
 Garmin calendar — nothing wires them to the plan document, and most requests to
@@ -222,6 +229,7 @@ mcp.mount(profile_mcp)
 mcp.mount(insights_mcp)
 mcp.mount(coaching_tools_mcp)
 mcp.mount(today_mcp)
+mcp.mount(changes_mcp)
 # The training plan document. Not a Garmin tool — it reads and writes the
 # plan repo over the GitHub Contents API — but it is what the coaching
 # prompts read their athlete context from, so it ships with them.

@@ -16,12 +16,17 @@ from datetime import date, timedelta
 
 __all__ = [
     "block_info",
+    "calendar_entry",
     "calendar_sessions",
+    "cells",
     "compare",
     "conflicts",
     "easy_hr_cap",
+    "find_table",
     "hr_flag",
+    "parse_day",
     "planned_session",
+    "read_tables",
 ]
 
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun",
@@ -61,11 +66,11 @@ def _plain(text: str) -> str:
     return re.sub(r"[*_`]", "", text).strip()
 
 
-def _cells(line: str) -> list[str]:
+def cells(line: str) -> list[str]:
     return [_plain(c) for c in line.strip().strip("|").split("|")]
 
 
-def _tables(markdown: str) -> list[dict]:
+def read_tables(markdown: str) -> list[dict]:
     """Every pipe table, with the heading it sits under."""
     lines = markdown.splitlines()
     heading, out, i = "", [], 0
@@ -81,22 +86,23 @@ def _tables(markdown: str) -> list[dict]:
         if not is_table:
             i += 1
             continue
-        headers = [h.lower() for h in _cells(line)]
+        headers = [h.lower() for h in cells(line)]
         i += 2
-        rows = []
+        rows, first_line = [], i
         while i < len(lines) and lines[i].lstrip().startswith("|"):
-            rows.append(dict(zip(headers, _cells(lines[i]))))
+            rows.append(dict(zip(headers, cells(lines[i]))))
             i += 1
-        out.append({"heading": heading, "headers": headers, "rows": rows})
+        out.append({"heading": heading, "headers": headers, "rows": rows,
+                    "first_line": first_line})
     return out
 
 
-def _find(tables: list[dict], *names: str) -> dict | None:
+def find_table(tables: list[dict], *names: str) -> dict | None:
     """The first table carrying these columns, the same rule the app uses."""
     return next((t for t in tables if all(n in t["headers"] for n in names)), None)
 
 
-def _parse_day(text: str, near: date) -> date | None:
+def parse_day(text: str, near: date) -> date | None:
     """"Dec 8" or "Tue Dec 8" as the occurrence closest to `near`.
 
     The plan writes no years, and no table in it spans half of one.
@@ -116,7 +122,7 @@ def _parse_day(text: str, near: date) -> date | None:
 
 def _covers(text: str, day: date) -> bool:
     """Whether "Dec 16" or "Dec 19 – Jan 1" includes the day."""
-    ends = [_parse_day(part, day) for part in re.split(r"\s*[–—]\s*|\s+-\s+", text)]
+    ends = [parse_day(part, day) for part in re.split(r"\s*[–—]\s*|\s+-\s+", text)]
     if not ends or len(ends) > 2 or None in ends:
         return False
     if len(ends) == 1:
@@ -130,9 +136,9 @@ def _covers(text: str, day: date) -> bool:
 
 def _progression_row(tables: list[dict], day: date) -> dict | None:
     """The row whose week holds the day. Each row is dated by its long run."""
-    table = _find(tables, "week", "date", "distance")
+    table = find_table(tables, "week", "date", "distance")
     for row in table["rows"] if table else []:
-        ends = _parse_day(row.get("date", ""), day)
+        ends = parse_day(row.get("date", ""), day)
         if ends and ends - timedelta(days=6) <= day <= ends:
             return row
     return None
@@ -194,19 +200,19 @@ def planned_session(markdown: str, day: date) -> dict | None:
     A "Date / Session" row wins over the "Day / Session" weekly template. A
     template headed "(from Jan 4)" says nothing about the days before that.
     """
-    tables = _tables(markdown)
+    tables = read_tables(markdown)
     text, source = None, None
-    dated = _find(tables, "date", "session")
+    dated = find_table(tables, "date", "session")
     for row in dated["rows"] if dated else []:
         if _covers(row["date"], day):
             text, source = row["session"], "dated"
             break
     if text is None:
-        template = _find(tables, "day", "session")
+        template = find_table(tables, "day", "session")
         if template is None:
             return None
         start = re.search(r"\(from ([A-Za-z]+ \d+)\)", template["heading"])
-        begins = _parse_day(start[1], day) if start else None
+        begins = parse_day(start[1], day) if start else None
         if begins and day < begins:
             return None
         weekday = day.strftime("%A").lower()
@@ -269,7 +275,7 @@ def block_info(markdown: str) -> dict:
 
 def easy_hr_cap(markdown: str) -> int | None:
     """Top of the zone the plan uses for easy running."""
-    table = _find(_tables(markdown), "zone", "range", "use")
+    table = find_table(read_tables(markdown), "zone", "range", "use")
     for row in table["rows"] if table else []:
         if "easy running" in row["use"].lower():
             numbers = re.findall(r"\d+", row["range"])
@@ -423,6 +429,15 @@ def calendar_sessions(payload, day: date) -> list[dict]:
     return out
 
 
+def calendar_entry(part: dict, calendar: list[dict]) -> dict | None:
+    """The Garmin workout standing for one planned session."""
+    return next(
+        (c for c in calendar if c["sport"] == part["sport"]
+         and (not c["kind"] or not part["kind"] or c["kind"] == part["kind"])),
+        None,
+    )
+
+
 def conflicts(
     planned: dict | None,
     calendar: list[dict] | None,
@@ -440,11 +455,7 @@ def conflicts(
     if calendar is not None and planned is not None:
         spare = list(calendar)
         for part in planned["parts"]:
-            hit = next(
-                (c for c in spare if c["sport"] == part["sport"]
-                 and (not c["kind"] or not part["kind"] or c["kind"] == part["kind"])),
-                None,
-            )
+            hit = calendar_entry(part, spare)
             if hit is None:
                 if part["session"] not in done:
                     out.append(
