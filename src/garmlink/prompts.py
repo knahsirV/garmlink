@@ -81,11 +81,18 @@ report that leads with limits produces plans that are safe and under-dosed.
   `get_intensity_distribution` rather than assuming intent matched execution.
 - **Race-pace specificity in the final third** of a block.
 
-**Volume below target is a finding about the plan, not the athlete**, and the
-response is to raise the prescription. Higher volume and longer long runs
-associate with faster times *and* with no increase in injury risk, so risk is
-never a reason to prescribe less by default. Reduce volume when
-`get_recovery_trend` says to, not pre-emptively.
+**Volume below target is never a verdict on the athlete, and it does not say why
+by itself.** Compare planned sessions with completed ones first:
+
+- *Sessions were missed*: the week is too big or badly placed. Shrink or move it
+  before adding anything.
+- *Sessions were completed and volume is still short*: the plan is under-dosed.
+  Raise the prescription, not the other way round.
+- *The current block caps volume*, such as a return from injury or a break: the
+  cap wins over everything in this list.
+
+When the athlete is healthy and completing the plan, do not prescribe less out of
+caution. Reduce volume when `get_recovery_trend` says to, not pre-emptively.
 
 **Never judge what the athlete is capable of from training volume.** Before any
 claim that a goal is or is not reachable — a race time, a distance, a date — call
@@ -185,7 +192,7 @@ training plan it lives in, its duration, and one line on what it actually does
 judged against the session's purpose.
 
 Past Zwift rides are a good source of candidates: `get_activities` returns them
-as `virtual_ride` entries named "Zwift - <workout>", so the workout names the
+with `type` set to `virtual_ride` and named "Zwift - <workout>", so the workout names the
 user has already ridden are visible there. Confirm those are still current too —
 having ridden one in the past is not proof it survived a reorg.
 
@@ -221,7 +228,7 @@ Present the results as a brief, scannable morning report:
 - Body Battery: [current level]
 - Stress: [average stress level]
 - Garmin Readiness: [score/100]
-- **Recommendation**: [rest / easy / normal / push] — [one sentence reasoning]
+- **Recommendation**: [rest / easy / normal] — [one sentence reasoning]
 
 Keep it concise. The user wants a quick answer, not a wall of JSON."""
 
@@ -475,8 +482,10 @@ alone: it needs a second signal, and it never overrides sleep.
 **Volume against the goal.** Call `get_session_counts` with the plan's weekly
 target. This report has historically only been able to say "too much"; it must
 also be able to say "not enough", which is the more common state for an athlete
-training around a job. A shortfall is a finding about the plan, and the response
-is to raise the prescription — not to lower the goal.
+training around a job. Say whether sessions were missed or the plan itself was
+light: the first means a smaller or better-placed week, the second means raising
+the prescription. Neither means lowering the goal, and a cap in the current block
+wins over both.
 
 **Progression — the version that has evidence.** Call `get_progression_check`. A
 single session should not exceed roughly 10% beyond the longest of the previous

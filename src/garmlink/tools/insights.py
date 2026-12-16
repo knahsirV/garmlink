@@ -11,6 +11,15 @@ from fastmcp import Context, FastMCP
 from ..cache import ACTIVITY_TTL, HEALTH_TTL
 from ..deps import get_garmin
 from ..ranges import MAX_RANGE_CONCURRENCY, build_date_list, fetch_per_day
+from ..recovery import (
+    morning_readiness,
+    recommend,
+    summarize_battery,
+    summarize_hrv,
+    summarize_sleep,
+    summarize_stress,
+    wakeup_entry,
+)
 from ..sports import summarize_activity
 
 mcp = FastMCP("insights")
@@ -25,7 +34,8 @@ async def get_wellness_snapshot(date_str: str, ctx: Context) -> dict:
     Args:
         date_str: Date in YYYY-MM-DD format.
 
-    Returns a single structured summary with all wellness metrics and any flagged concerns.
+    Returns one summary value per metric, not the minute-by-minute series. For
+    those, call get_sleep_data, get_hrv_data, get_body_battery or get_stress_data.
     """
     client = get_garmin(ctx)
     sleep, hrv, battery, stress, steps = await asyncio.gather(
@@ -34,15 +44,25 @@ async def get_wellness_snapshot(date_str: str, ctx: Context) -> dict:
         client.call("get_body_battery", date_str, date_str, ttl=HEALTH_TTL),
         client.call("get_stress_data", date_str, ttl=HEALTH_TTL),
         client.call("get_steps_data", date_str, ttl=HEALTH_TTL),
+        return_exceptions=True,
     )
-    return {
-        "date": date_str,
-        "sleep": sleep,
-        "hrv": hrv,
-        "body_battery": battery,
-        "stress": stress,
-        "steps": steps,
+    results = {
+        "sleep": (sleep, summarize_sleep),
+        "hrv": (hrv, summarize_hrv),
+        "body_battery": (battery, summarize_battery),
+        "stress": (stress, summarize_stress),
+        "steps": (steps, _steps_value),
     }
+    if all(isinstance(raw, BaseException) for raw, _ in results.values()):
+        # Everything failing is an outage or a dead login, not a quiet day.
+        raise sleep
+    out: dict = {"date": date_str}
+    for name, (raw, summarize) in results.items():
+        out[name] = None if isinstance(raw, BaseException) else summarize(raw)
+    failed = [n for n, (raw, _) in results.items() if isinstance(raw, BaseException)]
+    if failed:
+        out["failed"] = failed
+    return out
 
 
 @mcp.tool()
@@ -140,7 +160,9 @@ def _summarize_load(load) -> dict | None:
 
 
 def _summarize_readiness(readiness) -> dict | None:
-    entry = readiness[0] if isinstance(readiness, list) and readiness else readiness
+    # The wake-up entry where there is one. Garmin lists the newest first, and
+    # after a workout that one is low because of the workout.
+    entry = wakeup_entry(readiness)
     if not isinstance(entry, dict):
         return readiness
     fields = (
@@ -304,40 +326,55 @@ def _resting_hr_value(payload):
 @mcp.tool()
 async def suggest_recovery(date_str: str, ctx: Context) -> dict:
     """
-    Analyze today's HRV, sleep, body battery, and stress to recommend a training intensity.
+    Recommend how hard to train on a date, from recent sleep, HRV and readiness.
     Use when user asks if they should train today, whether to rest, or how hard to go.
 
     Args:
         date_str: Date in YYYY-MM-DD format (usually today).
 
-    Returns recommendation ('rest', 'easy', 'normal', 'push') with reasoning based on each metric.
+    Returns `recommendation` ('normal', 'easy', 'rest' or 'unknown'), the reasons
+    for it, and `progression` — HOLD means do the planned session but do not add
+    distance. 'normal' means do what the plan says, not go hard. It knows nothing
+    about pain or illness, so ask about those.
     """
     client = get_garmin(ctx)
-    hrv, sleep, battery, readiness = await asyncio.gather(
+    day = date.fromisoformat(date_str)
+    week_start = (day - timedelta(days=6)).isoformat()
+    three_start = (day - timedelta(days=2)).isoformat()
+    sleep, readiness, hrv, battery = await asyncio.gather(
+        fetch_per_day(client, "get_sleep_data", week_start, date_str, ttl=HEALTH_TTL),
+        fetch_per_day(
+            client, "get_training_readiness", three_start, date_str, ttl=HEALTH_TTL
+        ),
         client.call("get_hrv_data", date_str, ttl=HEALTH_TTL),
-        client.call("get_sleep_data", date_str, ttl=HEALTH_TTL),
         client.call("get_body_battery", date_str, date_str, ttl=HEALTH_TTL),
-        client.call("get_training_readiness", date_str, ttl=HEALTH_TTL),
+        return_exceptions=True,
     )
+    if isinstance(hrv, BaseException) and isinstance(battery, BaseException):
+        raise hrv
+
+    nights = {
+        entry["date"]: summarize_sleep(entry["data"])
+        for entry in ([] if isinstance(sleep, BaseException) else sleep["days"])
+    }
+    mornings = {
+        entry["date"]: morning_readiness(entry["data"])
+        for entry in ([] if isinstance(readiness, BaseException) else readiness["days"])
+    }
     return {
         "date": date_str,
-        "recommendation_inputs": {
-            "hrv": hrv,
-            "sleep": sleep,
-            "body_battery": battery,
-            "training_readiness": readiness,
-        },
+        **recommend(
+            date_str,
+            nights={d: n for d, n in nights.items() if n},
+            mornings={d: m for d, m in mornings.items() if m},
+            hrv=None if isinstance(hrv, BaseException) else summarize_hrv(hrv),
+        ),
+        "body_battery": (
+            None if isinstance(battery, BaseException) else summarize_battery(battery)
+        ),
         "note": (
-            "Do not read today's score as a verdict. No wearable composite "
-            "score — readiness, Body Battery — has independent peer-reviewed "
-            "validation as an absolute number; they are trend instruments. "
-            "Three consecutive low mornings is a signal, one is not. Call "
-            "get_recovery_trend for the trend, and weigh sleep first: under 7 "
-            "hours a night is associated with roughly 51% higher injury risk "
-            "in endurance athletes, which is a larger and better-evidenced "
-            "effect than any single-day readiness number. Bias toward keeping "
-            "the planned session; a plan rewritten every time a score dips is "
-            "not a plan."
+            "Bias toward keeping the planned session. One low score is not a "
+            "signal; a plan rewritten every time a score dips is not a plan."
         ),
     }
 

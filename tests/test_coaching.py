@@ -249,15 +249,65 @@ def test_an_under_dosed_plan_is_caught():
     assert out["weeks_at_or_above_target"] == 0, out
 
 
-def test_the_shortfall_names_the_plan_not_the_athlete():
+def test_a_shortfall_asks_about_missed_sessions_before_adding_volume():
+    """It used to conclude "the plan is not prescribing enough" from mileage
+    alone, which tells someone missing sessions to schedule more of them."""
     out = _running_volume(dict(_UNDER_DOSED), target=20.0)
-    assert "plan is not prescribing enough" in out["verdict"], out
+    assert "missed" in out["verdict"], out
+    assert "not prescribing enough" not in out["verdict"], out
+
+
+def test_weeks_without_running_count_as_zero():
+    """Real shape: 13 weeks, four of them empty. Skipping those reported 10.5
+    miles a week where the true figure was 7."""
+    weekly = {"2026-W38": 3.2, "2026-W39": 11.8, "2026-W40": 16.8, "2026-W41": 11.3,
+              "2026-W42": 16.7, "2026-W43": 12.1, "2026-W47": 3.2, "2026-W49": 4.2,
+              "2026-W50": 7.8, "2026-W51": 4.2}
+    out = _running_volume(
+        weekly, target=0, first_day="2026-09-19", last_day="2026-12-16"
+    )
+    assert out["mean_miles_per_week"] == 7.0, out
+    assert out["weeks_counted"] == 12, out
+    assert out["weeks_without_running"] == 4, out
+    assert out["by_week"]["2026-W45"] == 0, out
+    assert out["partial_weeks_not_in_mean"] == ["2026-W38", "2026-W51"], out
+
+
+def test_stopping_altogether_drags_the_mean_down():
+    """The empty weeks after the last run are the ones that matter most."""
+    out = _running_volume(
+        {"2026-W40": 20.0}, target=0, first_day="2026-09-28", last_day="2026-10-25"
+    )
+    assert out["mean_miles_per_week"] == 5.0, out
+
+
+def test_filled_weeks_cross_the_new_year():
+    out = _running_volume({"2026-W52": 10.0, "2027-W02": 8.0}, target=0)
+    assert list(out["by_week"]) == ["2026-W52", "2026-W53", "2027-W01", "2027-W02"], out
+
+
+def test_a_window_inside_one_week_still_answers():
+    out = _running_volume(
+        {"2026-W51": 4.2}, target=0, first_day="2026-12-15", last_day="2026-12-16"
+    )
+    assert out["mean_miles_per_week"] == 4.2, out
 
 
 def test_a_sufficient_plan_is_not_flagged():
     out = _running_volume({f"2026-W{i}": 26.0 for i in range(37, 45)}, target=20.0)
     assert out["verdict"] == "At or above the plan's weekly target.", out
     assert "shortfall_miles_per_week" not in out, out
+
+
+def test_activity_summary_keeps_time_in_zone():
+    """An average of 160 can hide ten minutes well above the easy cap."""
+    act = _activity("running", "2026-03-10 07:00:00", metres=5000, hr=160)
+    act.update({"hrTimeInZone_1": 150.0, "hrTimeInZone_2": 1020.0,
+                "hrTimeInZone_3": 600.0, "hrTimeInZone_4": 0.0})
+    assert summarize_activity(act)["hr_zone_min"] == {
+        "z1": 2.5, "z2": 17.0, "z3": 10.0, "z4": 0.0, "z5": 0.0}
+    assert "hr_zone_min" not in summarize_activity(
+        _activity("running", "2026-03-10 07:00:00"))
 
 
 def test_direction_separates_a_ramp_from_a_collapse():
@@ -278,10 +328,11 @@ def test_no_running_is_not_reported_as_a_number():
 
 def test_volume_shortfall_ships_with_its_own_warning():
     """Mirrors _CEILING_WARNING: the number must not travel without the caveat
-    that a shortfall indicts the plan rather than the athlete."""
-    assert "finding about the PLAN" in _VOLUME_WARNING
-    assert "not to lower the goal" in _VOLUME_WARNING
-    assert "no increase in injury risk" in _VOLUME_WARNING
+    that it does not say why, and that an injury cap outranks it."""
+    assert "does not say why" in _VOLUME_WARNING
+    assert "sessions were missed" in _VOLUME_WARNING
+    assert "return from injury" in _VOLUME_WARNING
+    assert "evidence that the goal is unrealistic" in _VOLUME_WARNING
 
 
 def test_prompts_lead_with_effectiveness_not_risk():
@@ -290,7 +341,8 @@ def test_prompts_lead_with_effectiveness_not_risk():
     from garmlink.prompts import _PLAN
     assert "What makes training effective" in _PLAN
     assert "strongest modifiable predictor" in _PLAN
-    assert "finding about the plan, not the athlete" in _PLAN.lower()
+    assert "never a verdict on the athlete" in _PLAN
+    assert "cap wins" in _PLAN
     # And it has to come before the risk material, or it is decoration.
     assert _PLAN.index("What makes training effective") < _PLAN.index(
         "Never judge what the athlete is capable of"

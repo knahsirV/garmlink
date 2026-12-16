@@ -31,6 +31,8 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_workout_b
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_tool_dispatch.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_prompts.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_logging.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_coaching.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -59,6 +61,8 @@ checking CI + the Docker image (both 3.12).
   the tools cannot disagree. `virtual_ride` is cycling (read literally it matches
   no bike substring, and bike volume then reads far too low); set weight is in
   grams, distance in metres.
+- `recovery.py` — one-day sleep, HRV, battery and stress summaries, and the rule
+  behind `suggest_recovery`. Pure functions.
 - `tools/plan.py` — reads/writes `knahsirV/training-plan` via the GitHub Contents
   API. The document is **split across three files** (`content/plan.md`,
   `reference.md`, `log.md`); `get_training_plan` returns them joined plus a

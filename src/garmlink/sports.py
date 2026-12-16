@@ -111,6 +111,8 @@ def summarize_activity(act: dict) -> dict:
         "activity_id": act.get("activityId"),
         "start": act.get("startTimeLocal"),
         "sport": sport,
+        "type": (act.get("activityType") or {}).get("typeKey"),
+        "workout_id": act.get("workoutId"),
         "name": act.get("activityName"),
         "duration_min": round(duration / 60, 1) if duration else None,
         "avg_hr": act.get("averageHR"),
@@ -122,6 +124,13 @@ def summarize_activity(act: dict) -> dict:
     if is_cardio(sport):
         summary["distance_mi"] = miles(act.get("distance"))
         summary["avg_pace_per_mile"] = pace_per_mile(act.get("averageSpeed"))
+        # The plan judges an easy run by average heart rate and time in zone.
+        zones = [act.get(f"hrTimeInZone_{z}") for z in range(1, 6)]
+        if any(zones):
+            summary["hr_zone_min"] = {
+                f"z{z}": round((seconds or 0) / 60, 1)
+                for z, seconds in enumerate(zones, start=1)
+            }
     return {k: v for k, v in summary.items() if v is not None}
 
 

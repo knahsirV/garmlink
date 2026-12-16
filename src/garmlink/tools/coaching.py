@@ -44,6 +44,11 @@ SLEEP_THRESHOLD_SECONDS = 7 * 3600
 PROGRESSION_CEILING = 1.10
 
 
+def progression_gate(short_nights: int) -> str:
+    """HOLD when three or more recent nights were under 7 hours, else OK."""
+    return "HOLD" if short_nights >= 3 else "OK"
+
+
 def _window(days: int) -> tuple[str, str, int]:
     days = max(1, min(days, MAX_RANGE_DAYS))
     end = date.today()
@@ -79,9 +84,10 @@ async def get_session_counts(
         target_weekly_miles: The plan's weekly running target, if it states one.
                              Read it from get_training_plan; do not invent it.
                              Given, the result reports shortfall against it.
+                             It cannot tell missed sessions from a light plan.
 
     Returns per-sport session counts and rates, running miles per ISO week with a
-    trailing mean and direction, and the window actually covered — which is not
+    mean over whole weeks (weeks with no running count as zero) and direction, and the window actually covered — which is not
     always the window requested.
     """
     client = get_garmin(ctx)
@@ -134,7 +140,13 @@ async def get_session_counts(
         "by_sport": by_sport,
         "total_sessions": total,
         "sessions_per_week": round(total / weeks, 1),
-        "running_volume": _running_volume(weekly, target_weekly_miles),
+        # From the first activity of any kind, not the window start: before that
+        # there may be no watch data at all, which is unknown rather than zero.
+        "running_volume": _running_volume(
+            weekly, target_weekly_miles,
+            first_day=min(seen_dates) if seen_dates else None,
+            last_day=end if seen_dates else None,
+        ),
         "note": (
             "Compare against the plan's weekly template. A sport the plan "
             "schedules and that has no sessions here is a finding, not an "
@@ -147,35 +159,91 @@ async def get_session_counts(
 
 # The mirror of _CEILING_WARNING. That one stops a ramp limit being read as a
 # capability ceiling; this one stops a volume shortfall being read as a verdict
-# on the athlete.
+# on the athlete — or as an automatic case for prescribing more. It used to say
+# "raise the prescription" every time, including to someone coming back from an
+# injury and someone completing two sessions of a ten-session week.
 _VOLUME_WARNING = (
-    "A weekly volume below target is a finding about the PLAN, not about the "
-    "athlete. The response is to raise the prescription, not to lower the goal "
-    "or conclude the goal is unrealistic. Note also that higher volume and "
-    "longer long runs associate with faster finish times AND with no increase "
-    "in injury risk — so risk is not a reason to prescribe less by default. Cut "
-    "volume when get_recovery_trend says to, not pre-emptively."
+    "A weekly volume below target does not say why, and this tool cannot tell. "
+    "Compare planned sessions with completed ones first. If sessions were "
+    "missed, the week is too big or badly placed: fix that before adding any "
+    "volume. If the planned sessions were completed and volume is still short, "
+    "the plan is under-dosed: raise it. If the plan's current block caps volume, "
+    "such as a return from injury or a break, the cap wins. None of these is "
+    "evidence that the goal is unrealistic. When healthy and completing the "
+    "plan, do not cut volume pre-emptively; cut it when get_recovery_trend says "
+    "to."
 )
 
 
-def _running_volume(weekly: dict[str, float], target: float) -> dict:
-    """Running miles per ISO week, with the trend and any shortfall."""
+def _iso_week(day: date) -> str:
+    iso = day.isocalendar()
+    return f"{iso[0]}-W{iso[1]:02d}"
+
+
+def _fill_weeks(
+    weekly: dict[str, float], first_day: str | None, last_day: str | None
+) -> tuple[dict[str, float], list[str]]:
+    """Every ISO week in the span, zeros included, and which of them are whole.
+
+    A week with no runs has no activities, so it never appeared in `weekly` and
+    silently dropped out of the mean: 91 miles over 13 weeks read as 10.5 a week
+    instead of 7.
+    """
+    weeks = sorted(weekly)
+    first = (
+        date.fromisoformat(first_day) if first_day
+        else date.fromisoformat(f"{weeks[0]}-1")
+    )
+    last = (
+        date.fromisoformat(last_day) if last_day
+        else date.fromisoformat(f"{weeks[-1]}-7")
+    )
+    filled: dict[str, float] = {}
+    whole: list[str] = []
+    monday = first - timedelta(days=first.weekday())
+    while monday <= last:
+        key = _iso_week(monday)
+        filled[key] = weekly.get(key, 0.0)
+        if monday >= first and monday + timedelta(days=6) <= last:
+            whole.append(key)
+        monday += timedelta(days=7)
+    return filled, whole
+
+
+def _running_volume(
+    weekly: dict[str, float],
+    target: float,
+    *,
+    first_day: str | None = None,
+    last_day: str | None = None,
+) -> dict:
+    """Running miles per ISO week, with the trend and any shortfall.
+
+    `first_day` and `last_day` bound the span the weeks are drawn from. Without
+    them the weeks in `weekly` are taken as whole.
+    """
     if not weekly:
         return {
             "by_week": {},
             "note": "No running in this window — see the window warning before "
                     "reading that as low fitness.",
         }
-    ordered = dict(sorted(weekly.items()))
-    values = [round(v, 1) for v in ordered.values()]
-    # The first and last buckets are usually partial weeks clipped by the window,
-    # so the mean is taken over whole weeks where there are any.
-    whole = values[1:-1] if len(values) > 2 else values
+    filled, whole = _fill_weeks(weekly, first_day, last_day)
+    # A part week at either edge would drag the mean down. Use one only when
+    # there is nothing else.
+    counted = whole or list(filled)
+    values = [filled[week] for week in counted]
+    mean = sum(values) / len(values)
     out: dict = {
-        "by_week": {k: round(v, 1) for k, v in ordered.items()},
-        "mean_miles_per_week": round(sum(whole) / len(whole), 1),
-        "peak_week_miles": max(values),
+        "by_week": {week: round(v, 1) for week, v in filled.items()},
+        "mean_miles_per_week": round(mean, 1),
+        "weeks_counted": len(values),
+        "weeks_without_running": sum(1 for v in values if not v),
+        "peak_week_miles": round(max(filled.values()), 1),
     }
+    partial = [week for week in filled if week not in whole]
+    if partial and whole:
+        out["partial_weeks_not_in_mean"] = partial
     if len(values) >= 4:
         first, second = values[: len(values) // 2], values[len(values) // 2 :]
         change = sum(second) / len(second) - sum(first) / len(first)
@@ -183,15 +251,15 @@ def _running_volume(weekly: dict[str, float], target: float) -> dict:
             "rising" if change > 1 else ("falling" if change < -1 else "flat")
         )
     if target:
-        mean = out["mean_miles_per_week"]
         out["target_weekly_miles"] = target
         out["weeks_at_or_above_target"] = sum(1 for v in values if v >= target)
-        out["weeks_counted"] = len(values)
         if mean < target:
-            out["shortfall_miles_per_week"] = round(target - mean, 1)
+            short = round(target - mean, 1)
+            out["shortfall_miles_per_week"] = short
             out["verdict"] = (
-                f"UNDER TARGET by {round(target - mean, 1)} mi/wk. The plan is "
-                "not prescribing enough running for its own goal."
+                f"UNDER TARGET by {short} mi/wk. Check whether planned sessions "
+                "were missed before changing the plan: missed sessions mean the "
+                "week needs to shrink or move, not grow."
             )
         else:
             out["verdict"] = "At or above the plan's weekly target."
@@ -531,7 +599,10 @@ async def get_recovery_trend(ctx: Context, days: int = 28) -> dict:
     }
 
     if nights:
-        last7 = nights[-7:]
+        # Calendar days, not the last seven recorded: with the watch off for a
+        # few nights those can reach back weeks.
+        week_start = (date.fromisoformat(end) - timedelta(days=6)).isoformat()
+        last7 = [n for n in nights if n["date"] >= week_start]
         short_recent = sum(1 for n in last7 if n["hours"] * 3600 < SLEEP_THRESHOLD_SECONDS)
         short_all = sum(1 for n in nights if n["hours"] * 3600 < SLEEP_THRESHOLD_SECONDS)
         result["sleep"] = {
@@ -541,14 +612,17 @@ async def get_recovery_trend(ctx: Context, days: int = 28) -> dict:
             "share_under_7h_percent": round(short_all / len(nights) * 100),
             "recent": last7,
         }
-        result["progression_gate"] = "HOLD" if short_recent >= 3 else "OK"
+        result["progression_gate"] = (
+            progression_gate(short_recent) if last7 else "unknown"
+        )
         result["progression_gate_reason"] = (
-            f"{short_recent} of the last {len(last7)} nights were under 7 hours. "
-            "Hold the long run at last week's distance and repeat the week rather "
+            f"{short_recent} of the {len(last7)} nights recorded in the last 7 days "
+            "were under 7 hours. Hold the long run at last week's distance and repeat the week rather "
             "than progressing; do not rewrite the block."
             if short_recent >= 3 else
-            f"{short_recent} of the last {len(last7)} nights were under 7 hours. "
-            "Sleep does not block a planned progression."
+            f"{short_recent} of the {len(last7)} nights recorded in the last 7 days "
+            "were under 7 hours. Sleep does not block a planned progression."
+            if last7 else "No sleep recorded in the last 7 days."
         )
 
     if stress:

@@ -6,15 +6,19 @@ from fastmcp import Context, FastMCP
 
 from ..cache import ACTIVITY_TTL
 from ..deps import get_garmin
+from ..sports import summarize_activity
 
 mcp = FastMCP("activities")
 
 
 @mcp.tool()
-async def get_activities(ctx: Context, limit: int = 10, start: int = 0) -> dict | list:
+async def get_activities(ctx: Context, limit: int = 10, start: int = 0) -> list:
     """
     Return a paginated list of recent activities (runs, rides, swims, etc.)
-    with summary metrics such as distance, duration, pace, and heart rate.
+    with summary metrics: distance in miles, pace per mile, heart rate, minutes
+    in each heart rate zone, and load.
+    `workout_id` is present only when a saved workout was followed on the watch.
+    Every other Garmin field is in get_activity.
     Use this when the user asks about recent workouts or wants to browse their
     activity history.
 
@@ -23,7 +27,8 @@ async def get_activities(ctx: Context, limit: int = 10, start: int = 0) -> dict 
         start: Zero-based offset for pagination (default 0).
     """
     client = get_garmin(ctx)
-    return await client.call("get_activities", start, limit, ttl=ACTIVITY_TTL)
+    activities = await client.call("get_activities", start, limit, ttl=ACTIVITY_TTL)
+    return [summarize_activity(a) for a in (activities or [])]
 
 
 @mcp.tool()
