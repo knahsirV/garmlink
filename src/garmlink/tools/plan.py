@@ -26,6 +26,7 @@ import base64
 import binascii
 import os
 import re
+from datetime import date, datetime, time, timedelta, tzinfo
 
 import httpx
 from fastmcp import FastMCP
@@ -265,7 +266,7 @@ def render_warnings(markdown: str) -> list[str]:
 # GitHub Contents API
 # ---------------------------------------------------------------------------
 
-async def _fetch_part(path: str) -> dict | None:
+async def _fetch_part(path: str, ref: str = "") -> dict | None:
     """GET one part of the plan, uncached. `None` if it does not exist yet.
 
     A missing part is not an error for anything but the primary file. The
@@ -273,12 +274,14 @@ async def _fetch_part(path: str) -> dict | None:
     time, so during a reorganisation the reference or log may not exist yet;
     hard-failing the whole read because of that would make the tool useless
     exactly when the plan is being restructured.
+
+    `ref` reads an older version by commit; the default is the live branch.
     """
     cfg = _config()
     url = f"{_API}/repos/{cfg['repo']}/contents/{path}"
     async with httpx.AsyncClient(timeout=_TIMEOUT) as http:
         response = await http.get(
-            url, params={"ref": cfg["branch"]}, headers=_headers(cfg["token"])
+            url, params={"ref": ref or cfg["branch"]}, headers=_headers(cfg["token"])
         )
 
     if response.status_code == 404:
@@ -341,23 +344,8 @@ async def _fetch_plan() -> dict:
     }
 
 
-@mcp.tool()
-async def get_training_plan() -> dict:
-    """
-    Fetch the athlete's training plan document — the source of truth for their goal
-    race, current training block, weekly template, training zones and adjustment log.
-    Call this before any coaching analysis, workout design or plan adjustment.
-
-    Call it even if you believe you already know the athlete's goals: remembered or
-    summarized training facts are stale by construction, because the plan changes and
-    the copy does not. This tool is also the only correct way to read the document —
-    fetching the repository over the web returns an HTML page, not the plan.
-
-    The document is split across several files by how often they change. `markdown`
-    is all of them joined in render order and is what you want for reading. `parts`
-    lists each file with its own `path` and `sha`; update_training_plan writes one
-    part at a time and needs the `sha` of the part being changed.
-    """
+async def load_plan() -> dict:
+    """The current plan, cached. Raises PlanError or httpx.HTTPError."""
     cfg = _config()
     keys = [_cache_key(path) for path in cfg["paths"]]
     if all(_cache.contains(key) for key in keys):
@@ -376,17 +364,90 @@ async def get_training_plan() -> dict:
                 "branch": cfg["branch"],
             }
 
-    try:
-        result = await _fetch_plan()
-    except PlanError as exc:
-        return {"error": str(exc)}
-    except httpx.HTTPError as exc:
-        return {"error": f"Could not reach GitHub to read the plan: {exc}"}
-
+    result = await _fetch_plan()
     by_path = {part["path"]: part for part in result["parts"]}
     for path in cfg["paths"]:
         _cache.set(_cache_key(path), by_path.get(path), PLAN_TTL)
     return result
+
+
+# A commit never changes, so an old version is worth keeping for the life of the
+# instance. A week's review needs two or three of them.
+_VERSION_TTL: float = 24 * 3600
+
+
+async def load_plan_as_of(days: list[date], zone: tzinfo) -> dict[date, str | None]:
+    """The block file as it stood at the end of each day.
+
+    The plan is rewritten in place, so today's file says nothing reliable about
+    last Tuesday: judged by it, a session that was planned and done can read as
+    unplanned. None means the file did not exist yet. Raises PlanError or
+    httpx.HTTPError.
+    """
+    if not days:
+        return {}
+    cfg = _config()
+    cutoffs = {
+        day: datetime.combine(day + timedelta(days=1), time(), tzinfo=zone)
+        for day in days
+    }
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as http:
+        response = await http.get(
+            f"{_API}/repos/{cfg['repo']}/commits",
+            params={
+                "path": cfg["path"], "sha": cfg["branch"], "per_page": 100,
+                "until": max(cutoffs.values()).isoformat(),
+            },
+            headers=_headers(cfg["token"]),
+        )
+    if response.status_code != 200:
+        raise PlanError(f"GitHub returned {response.status_code} reading plan history.")
+
+    # Newest first, so the first one before the cutoff is what stood that day.
+    commits = [
+        (datetime.fromisoformat(c["commit"]["committer"]["date"]), c["sha"])
+        for c in response.json()
+    ]
+    chosen = {
+        day: next((sha for when, sha in commits if when < cutoff), None)
+        for day, cutoff in cutoffs.items()
+    }
+
+    async def version(sha: str) -> str | None:
+        key = ("plan_version", (cfg["path"], sha), frozenset())
+        if not _cache.contains(key):
+            part = await _fetch_part(cfg["path"], ref=sha)
+            _cache.set(key, part["markdown"] if part else None, _VERSION_TTL)
+        return _cache.get(key)
+
+    shas = sorted({sha for sha in chosen.values() if sha})
+    texts = dict(zip(shas, await asyncio.gather(*(version(s) for s in shas))))
+    return {day: texts.get(sha) for day, sha in chosen.items()}
+
+
+@mcp.tool()
+async def get_training_plan() -> dict:
+    """
+    Fetch the athlete's training plan document — the source of truth for their goal
+    race, current training block, weekly template, training zones and adjustment log.
+    Call this before any coaching analysis, workout design or plan adjustment.
+
+    Call it even if you believe you already know the athlete's goals: remembered or
+    summarized training facts are stale by construction, because the plan changes and
+    the copy does not. This tool is also the only correct way to read the document —
+    fetching the repository over the web returns an HTML page, not the plan.
+
+    The document is split across several files by how often they change. `markdown`
+    is all of them joined in render order and is what you want for reading. `parts`
+    lists each file with its own `path` and `sha`; update_training_plan writes one
+    part at a time and needs the `sha` of the part being changed.
+    """
+    try:
+        return await load_plan()
+    except PlanError as exc:
+        return {"error": str(exc)}
+    except httpx.HTTPError as exc:
+        return {"error": f"Could not reach GitHub to read the plan: {exc}"}
 
 
 @mcp.tool()

@@ -33,6 +33,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_prompts.p
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_logging.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_coaching.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_schedule.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -73,8 +74,13 @@ checking CI + the Docker image (both 3.12).
   **This module deliberately does not parse the plan** (`plan.py:151`). It
   hardcodes no heading, section or table name, so the document can be
   reorganised without touching the server — a validator that knew the shape
-  would need editing every time the shape changed. `src/plan.js` in the sister
-  repo is the only structural consumer.
+  would need editing every time the shape changed. Structure is read in two
+  places only: `src/plan.js` in the sister repo, and `schedule.py` here.
+- `schedule.py` — what the plan says for a day, and whether it was done. Pure. It
+  binds tables by column name, like `plan.js`, and returns None for anything it
+  cannot read. Change a table's columns and both need to know.
+- `tools/today.py` — `get_today` and `get_plan_vs_actual`. Past days are judged by
+  the plan **as it stood that day**, read from the plan repo's commit history.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector
   users; Garmin token storage (Firestore in prod, file locally).
 

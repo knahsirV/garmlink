@@ -337,7 +337,11 @@ async def suggest_recovery(date_str: str, ctx: Context) -> dict:
     distance. 'normal' means do what the plan says, not go hard. It knows nothing
     about pain or illness, so ask about those.
     """
-    client = get_garmin(ctx)
+    return await recovery_for(get_garmin(ctx), date_str)
+
+
+async def recovery_for(client, date_str: str) -> dict:
+    """The body of suggest_recovery, shared with get_today."""
     day = date.fromisoformat(date_str)
     week_start = (day - timedelta(days=6)).isoformat()
     three_start = (day - timedelta(days=2)).isoformat()

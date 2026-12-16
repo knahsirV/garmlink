@@ -657,7 +657,7 @@ def test_startup_is_logged_with_the_served_surface():
     # (session counts, progression check, intensity distribution,
     # recovery trend). Pinned deliberately: this count is the only thing
     # that catches a sub-server that silently failed to mount.
-    assert starts[0].fields["tools"] == 54, starts[0].fields
+    assert starts[0].fields["tools"] == 56, starts[0].fields
     assert starts[0].fields["prompts"] == 8, starts[0].fields
     # This suite runs with ALLOW_UNAUTHENTICATED=1, so auth is disabled and no
     # oauth store was ever registered — the local file store is what's live.

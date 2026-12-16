@@ -212,23 +212,23 @@ def morning_check(date: str = "today") -> str:
 ## Steps
 
 1. Resolve {date} to YYYY-MM-DD format.
-2. Call `get_wellness_snapshot` with that date — fetches sleep, HRV, body
-   battery, and stress in one call.
-3. Call `suggest_recovery` with that date — returns a training intensity
-   recommendation.
-4. Call `get_training_readiness` with that date — Garmin's own readiness score.
+2. Call `get_today` with that date — the planned session, the recovery
+   recommendation, the last few days, and any conflicts.
+3. Call `get_wellness_snapshot` with that date — body battery and stress.
 
 ## Output format
 
 Present the results as a brief, scannable morning report:
 
 **Morning Check — [date]**
+- **Today's session**: [from the plan, with its distance or main set]
 - Sleep: [score/duration from sleep data]
 - HRV: [status from HRV data]
 - Body Battery: [current level]
 - Stress: [average stress level]
 - Garmin Readiness: [score/100]
 - **Recommendation**: [rest / easy / normal] — [one sentence reasoning]
+- **Conflicts**: [each one from `get_today`; leave the line out if there are none]
 
 Keep it concise. The user wants a quick answer, not a wall of JSON."""
 
@@ -244,16 +244,21 @@ seven days ending {end_date}.
 ## Steps
 
 1. Resolve the date range: the 7 days ending {end_date}, in YYYY-MM-DD format.
-2. Call `get_volume_by_sport` for the 7-day range — time, distance and sessions
+2. Call `get_plan_vs_actual` with that end date — each planned session as done,
+   moved, missed or skipped, with flags. Lead with this.
+3. Call `get_volume_by_sport` for the 7-day range — time, distance and sessions
    per sport.
-3. Call `get_training_load_trend` with the end date — acute vs chronic load.
-4. Call `get_hrv_trend` with the start and end of the week — HRV over the week.
-5. Call `get_weekly_comparison` for 'steps' and 'sleep_score' — week-over-week
+4. Call `get_training_load_trend` with the end date — acute vs chronic load.
+5. Call `get_hrv_trend` with the start and end of the week — HRV over the week.
+6. Call `get_weekly_comparison` for 'steps' and 'sleep_score' — week-over-week
    context.
 
 ## Output format
 
 **Weekly Training Summary — [start] to [end]**
+
+**Plan vs done**: [core_done] of [core_due] core sessions. [missed or moved ones,
+then each flag]
 
 **Volume by Sport**
 - Run: [X sessions, Y miles, Z hours]
