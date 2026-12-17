@@ -28,9 +28,10 @@ claude.ai chat ─┐
 - **The plan document** is three markdown parts (`content/plan.md`,
   `reference.md`, `log.md`), read and written only by
   `server/src/garmlink/tools/plan.py`. `PLAN_BACKEND` says where they live:
-  `github` (the default, the public repo `knahsirV/training-plan`) or
-  `firestore` (the service's own database, private, every version kept, past
-  days frozen). `server/scripts/migrate_plan.py` moves it from one to the other.
+  `firestore` (the default and live since Dec 16, 2026: the service's own
+  database, private, every version kept, past days frozen) or `github` (a repo
+  over the Contents API; the old public repo `knahsirV/training-plan` is
+  retired). `server/scripts/migrate_plan.py` imports a repo into Firestore.
 
 ## Privacy
 

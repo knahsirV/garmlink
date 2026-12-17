@@ -1,8 +1,8 @@
 """What the plan says to do on a given day, and whether it was done.
 
 The one place garmlink reads the plan's structure; `tools/plan.py` stays blind to
-it on purpose. The shapes are the ones the plan app already depends on (see
-CLAUDE.md and `src/plan.js` in the training-plan repo): tables are bound by their
+it on purpose. The shapes are the ones the artifact already depends on (see
+CLAUDE.md and `web/plan-lib/plan.js`): tables are bound by their
 column names, never by heading, and anything that cannot be read comes back as
 None rather than as a guess.
 

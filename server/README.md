@@ -49,23 +49,12 @@ Prerequisites: [gcloud](https://cloud.google.com/sdk/docs/install) and
    in the table below — `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
    `GITHUB_ALLOWED_USER_IDS`, `PUBLIC_BASE_URL`, `READYZ_TOKEN` — aren't managed
    by this script yet, so set them by hand before deploying, with
-   `gcloud run services update garmlink --set-env-vars/--set-secrets`. The same
-   applies to `TRAINING_PLAN_GITHUB_TOKEN` — without it the plan document is
-   readable but not writable. Create the secret and grant the runtime service
-   account access to it:
+   `gcloud run services update garmlink --set-env-vars/--set-secrets`. The
+   training plan needs no secret: it lives in this project's Firestore, which
+   the runtime service account reaches directly. Import it once with
+   `scripts/migrate_plan.py` (see "The Training Plan Document" below).
 
-   ```bash
-   gcloud secrets create TRAINING_PLAN_GITHUB_TOKEN --replication-policy=automatic
-   printf %s "<your PAT>" | \
-     gcloud secrets versions add TRAINING_PLAN_GITHUB_TOKEN --data-file=-
-
-   PROJECT_NUMBER=$(gcloud projects describe garmlink --format='value(projectNumber)')
-   gcloud secrets add-iam-policy-binding TRAINING_PLAN_GITHUB_TOKEN \
-     --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-     --role=roles/secretmanager.secretAccessor
-   ```
-
-   Do **not** attach it with `gcloud run services update --update-secrets`. The
+   Do **not** attach a secret with `gcloud run services update --update-secrets`. The
    deploy workflow uses `--set-secrets`, which replaces the service's entire
    secret mapping — a hand-attached secret survives until the next push to
    `main` and then disappears. `deploy-server.yml` lists this one, so creating the
@@ -186,10 +175,11 @@ menu, and Claude Code exposes them as `/mcp__garmlink__morning_check` and so on.
 ## The Training Plan Document
 
 The prompts hold no athlete facts. Goals, race dates, the current block, the
-weekly template and the training zones live in a separate repo —
-[`knahsirV/training-plan`](https://github.com/knahsirV/training-plan), where
-`content/plan.md` is rendered by a static PWA on GitHub Pages — and are read at
-run time by `get_training_plan`.
+weekly template and the training zones live in the plan document, three
+markdown parts kept in this service's own Firestore, and are read at run time by
+`get_training_plan`. Until Dec 16, 2026 the document lived in the public repo
+`knahsirV/training-plan`, rendered by a PWA that has since been retired;
+`PLAN_BACKEND=github` still reads and writes a repo like that one.
 
 They used to be hardcoded in `prompts.py`, and the copy went stale exactly the
 way duplicated facts do: the prompts asserted "no race booked" and "swimming not
@@ -203,22 +193,23 @@ on the Garmin calendar. It is deliberately conservative:
 
 - **The whole file is replaced**, so a replacement more than 30% shorter than the
   current one is refused as truncation unless `allow_shrink` is passed.
-- **Writes are optimistically locked** on the blob `sha` returned by
+- **Writes are optimistically locked** on the `sha` (a version) returned by
   `get_training_plan`. An edit based on a stale read is refused rather than
   silently discarding whatever landed in between.
-- **Render warnings, not render errors.** The PWA uses a hand-rolled markdown
-  subset (headings, bold, italic, inline code, tables, `-` lists, `---`), so a
-  write introducing ordered lists, links, blockquotes, nested lists or fenced
-  code blocks reports which lines will show as literal text — without blocking,
-  since the right fix is sometimes to extend the PWA's `render.js` instead.
+- **Render warnings, not render errors.** The plan is a plain markdown subset
+  (headings, bold, italic, inline code, tables, `-` lists, `---`), so a write
+  introducing ordered lists, links, blockquotes, nested lists or fenced code
+  blocks reports which lines the artifact's renderer will show poorly — without
+  blocking, since the right fix is sometimes to extend the renderer instead.
 
 Nothing here knows the plan's structure. Sections can be reordered, the block
 renamed, tables restructured — `tests/test_training_plan.py` pins that with a
 deliberately reorganised document that must still validate.
 
-Without `TRAINING_PLAN_GITHUB_TOKEN` the plan is still readable (it is a public
-repo, rate-limited to 60 requests an hour) and writes refuse cleanly. The
-`startup` log line reports which mode is live:
+On Firestore the plan is always writable. On the GitHub backend, without
+`TRAINING_PLAN_GITHUB_TOKEN` the plan is readable (60 requests an hour for a
+public repo) and writes refuse cleanly. The `startup` log line reports which
+mode is live:
 
 ```
 INFO startup tools=50 prompts=8 ... training_plan=readwrite
@@ -240,7 +231,7 @@ never reach the plan document.
 | `PUBLIC_BASE_URL` | **Required.** The service's externally reachable URL, e.g. `https://garmlink-moz6szqd6q-uc.a.run.app`. OAuth callback URLs (`/auth/callback`) are derived from it. |
 | `READYZ_TOKEN` | **Required.** Bearer token guarding `/readyz`, checked independently of OAuth so it still answers when the OAuth layer itself is broken. |
 | `ALLOW_UNAUTHENTICATED` | Set to `1` to run with no authentication, skipping the five variables above. Localhost development only — never on a public address. |
-| `PLAN_BACKEND` | Optional. Where the training plan lives: `github` (default; the repo below) or `firestore` (this service's own database: private, every version kept, past days frozen, a change and its log line written together). Import with `python scripts/migrate_plan.py --repo <training-plan clone> --write` before switching. |
+| `PLAN_BACKEND` | Optional. Where the training plan lives: `firestore` (default; this service's own database: private, every version kept, past days frozen, a change and its log line written together) or `github` (the repo below). Import into Firestore with `python scripts/migrate_plan.py --repo <training-plan clone> --write`. |
 | `TRAINING_PLAN_GITHUB_TOKEN` | Optional, `github` backend only. Fine-grained PAT with **Contents: read and write**, scoped to the plan repo alone. Kept separate from `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` on purpose — those authenticate users into this server and have no business holding repo write access. Unset, the plan is read-only. |
 | `TRAINING_PLAN_REPO` | Optional. `owner/repo` holding the plan (default: `knahsirV/training-plan`). |
 | `TRAINING_PLAN_PATH` | Optional. Path to the plan file within that repo (default: `content/plan.md`). |

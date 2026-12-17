@@ -15,6 +15,11 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+# These tests drive the GitHub backend through mocked HTTP. Firestore is the
+# default backend, so without this they would reach the live database with
+# whatever Google credentials this machine holds.
+os.environ["PLAN_BACKEND"] = "github"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fastmcp import Client  # noqa: E402

@@ -1,9 +1,9 @@
-"""The training plan document, read from and written back to GitHub.
+"""The training plan document: where it is read from and written back to.
 
-The plan lives in a separate repo (`knahsirV/training-plan`), where
-`content/plan.md` is rendered by a static PWA on GitHub Pages. That file is the
-source of truth for the athlete's goals, current block, weekly template and
-zones.
+The plan lives in the service's own Firestore (`plan_store.py`), as three
+markdown parts. It is the source of truth for the athlete's goals, current
+block, weekly template and zones, and the "Training today" artifact
+(`web/`) renders it.
 
 Before this module, those facts were *also* hardcoded into `prompts.py`, and the
 copy went stale: the prompts still asserted "no race booked" and "swimming not
@@ -17,11 +17,13 @@ on the Garmin calendar.
 
 This is the only tool module that does not go through `GarminClient`.
 
-**Two homes, one switch.** `PLAN_BACKEND=github` (the default) reads and writes
-the repo over the GitHub Contents API, as below. `PLAN_BACKEND=firestore` keeps
-the same three parts in the service's own Firestore (`plan_store.py`): no repo
-writes, no GitHub token, every version kept, and a write to several parts is one
-transaction. The tools' arguments and answers are the same either way; `sha` is a
+**Two homes, one switch.** `PLAN_BACKEND=firestore` (the default) keeps the
+three parts in the service's own Firestore (`plan_store.py`): no repo writes, no
+GitHub token, every version kept, and a write to several parts is one
+transaction. `PLAN_BACKEND=github` reads and writes a repo over the GitHub
+Contents API instead, as most of the code below does. That was the plan's home
+until Dec 16, 2026 (`knahsirV/training-plan`, now retired); it stays as a
+fallback that needs `TRAINING_PLAN_GITHUB_TOKEN` to write. The tools' arguments and answers are the same either way; `sha` is a
 git blob sha on GitHub and a version number (`v12`) on Firestore.
 """
 
@@ -59,9 +61,9 @@ _cache = TTLCache()
 
 # The document is split by volatility: the block changes weekly, the reference
 # rarely, the log only ever grows. They are concatenated in this order on read,
-# which matters to the PWA — findTable() in its src/plan.js takes the *first*
-# table matching a set of column names, so the current block's tables must come
-# before the reference's.
+# which matters to every structural reader (`schedule.py`, and findTable() in
+# web/plan-lib/plan.js): each takes the *first* table matching a set of column
+# names, so the current block's tables must come before the reference's.
 _DEFAULT_PATHS = "content/plan.md,content/reference.md,content/log.md"
 
 _API = "https://api.github.com"
@@ -136,8 +138,8 @@ def _config() -> dict:
 
 
 def backend() -> str:
-    """'github' or 'firestore'. Anything else is a misconfiguration, said loudly."""
-    value = os.getenv("PLAN_BACKEND", "github").strip().lower() or "github"
+    """'firestore' (the default) or 'github'. Anything else is a misconfiguration, said loudly."""
+    value = os.getenv("PLAN_BACKEND", "firestore").strip().lower() or "firestore"
     if value not in ("github", "firestore"):
         raise PlanError(f"PLAN_BACKEND must be 'github' or 'firestore', not {value!r}.")
     return value
@@ -279,14 +281,14 @@ def validate_plan_update(
 
 
 # The plan is plain markdown by contract: headings, bold, italic, inline code,
-# pipe tables, '-' lists, '---' and paragraphs. The PWA parses with marked, so
+# pipe tables, '-' lists, '---' and paragraphs. The artifact parses with marked, so
 # the constructs below now parse — the contract is no longer enforced by what
 # the renderer cannot do, which is exactly why these checks matter more than
 # they used to.
 #
-# The PWA renders every block it is given rather than dropping any, so none of
-# these makes content vanish. What they cost is listed per line. These warn
-# rather than block: garmlink should not hard-fail on another repo's renderer.
+# The artifact renders every block it is given rather than dropping any, so none
+# of these makes content vanish. What they cost is listed per line. These warn
+# rather than block: a write should not hard-fail on a renderer's limits.
 _RENDER_CHECKS: tuple[tuple[str, str], ...] = (
     (r"^\s*\d+[.)]\s+\S", "ordered list — renders, but the contract is '-' lists"),
     (r"^\s*>", "blockquote — renders unstyled; the theme has no rule for it"),
@@ -297,7 +299,7 @@ _RENDER_CHECKS: tuple[tuple[str, str], ...] = (
 
 
 def render_warnings(markdown: str) -> list[str]:
-    """Constructs the PWA's renderer cannot display, as one warning per line."""
+    """Constructs the plan's renderer cannot display, as one warning per line."""
     warnings: list[str] = []
     for lineno, line in enumerate(markdown.splitlines(), start=1):
         # Table rows are pipe-delimited prose and produce false positives for
@@ -367,7 +369,7 @@ async def _fetch_plan() -> dict:
     """GET every configured part and assemble the tool's payload shape.
 
     Parts are fetched concurrently but assembled in configured order, because
-    the join order is part of the contract with the PWA's renderer.
+    the join order is part of the contract with the plan's readers.
     """
     cfg = _config()
     fetched = await asyncio.gather(*(_fetch_part(path) for path in cfg["paths"]))
@@ -658,7 +660,8 @@ async def update_training_plan(
                       which identify far less. Only set this for a genuine false
                       positive, such as a lifting load in pounds.
 
-    Returns the commit URL and any render warnings for the plan's PWA.
+    Returns the part's new `sha` (a version, or a commit on the GitHub backend)
+    and any render warnings from the plan's renderer.
     """
     cfg = _config()
     try:

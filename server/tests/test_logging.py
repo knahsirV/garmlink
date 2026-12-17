@@ -29,6 +29,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+# These tests drive the GitHub backend through mocked HTTP. Firestore is the
+# default backend, so without this they would reach the live database with
+# whatever Google credentials this machine holds.
+os.environ["PLAN_BACKEND"] = "github"
+
 from fastmcp import Client, FastMCP  # noqa: E402
 from garminconnect import (  # noqa: E402
     GarminConnectAuthenticationError,

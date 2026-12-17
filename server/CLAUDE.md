@@ -43,6 +43,15 @@ Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
 Garmin API. Tests patch the `GarminClient` constructor to prevent this — follow
 that pattern in any new test.
 
+The same goes for the plan. `PLAN_BACKEND` defaults to `firestore`, so a test
+that touches the plan tools without choosing a backend reaches the **live**
+plan whenever the machine has Google credentials (`gcloud auth
+application-default login`). Every such test either sets
+`PLAN_BACKEND=github` with mocked HTTP (`test_training_plan.py` and friends) or
+injects a `MemoryStore` through `set_plan_store` (`test_plan_store.py`). To
+check that none slips through, run the suite with
+`GOOGLE_APPLICATION_CREDENTIALS=/nonexistent` set.
+
 ## Dependencies
 
 Every pin in `pyproject.toml` is deliberate and commented — `garminconnect`,
@@ -68,15 +77,16 @@ checking CI + the Docker image (both 3.12).
 - `recovery.py` — one-day sleep, HRV, battery and stress summaries, and the rule
   behind `suggest_recovery`. Pure functions.
 - `tools/plan.py` — reads/writes the plan, from one of two homes chosen by
-  `PLAN_BACKEND`: `github` (default) is `knahsirV/training-plan` via the GitHub
-  Contents API; `firestore` is `plan_store.py`. Same tools, same answers either
+  `PLAN_BACKEND`: `firestore` (default, live since Dec 16, 2026) is
+  `plan_store.py`; `github` is a repo via the GitHub Contents API (the old home,
+  `knahsirV/training-plan`, is retired). Same tools, same answers either
   way; `sha` is a git blob sha or a version (`v12`). The document is **split across three files** (`content/plan.md`,
   `reference.md`, `log.md`); `get_training_plan` returns them joined plus a
   `parts` list carrying each file's own `sha`, and `update_training_plan` takes a
   `path` and writes one part per call. Only the primary part is required to exist
   or to carry an H1.
 
-  **This module deliberately does not parse the plan** (`plan.py:151`). It
+  **This module deliberately does not parse the plan.** It
   hardcodes no heading, section or table name, so the document can be
   reorganised without touching the server — a validator that knew the shape
   would need editing every time the shape changed. Structure is read in two

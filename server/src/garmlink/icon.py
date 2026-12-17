@@ -1,6 +1,6 @@
 """The garmlink server icon.
 
-The same mark the training-plan PWA uses (its `icons/icon.svg`), inlined here as
+The mark the retired training-plan PWA used (its `icons/icon.svg`), inlined here as
 a data URI rather than served from a URL. The MCP spec tells clients to fetch
 icons *without credentials* and to prefer an icon origin matching the server's;
 garmlink sits behind OAuth, so a URL would have to be an unauthenticated route

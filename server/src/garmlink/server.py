@@ -111,7 +111,7 @@ async def lifespan(server: FastMCP) -> AsyncIterator[dict]:
         "training_plan": "readwrite" if has_write_token() else "readonly",
         # Where the plan lives, as configured. Shown raw, so a typo in
         # PLAN_BACKEND is visible here and not only on the first plan call.
-        "plan_store": os.getenv("PLAN_BACKEND", "github").strip().lower() or "github",
+        "plan_store": os.getenv("PLAN_BACKEND", "firestore").strip().lower() or "firestore",
         # Whether the service can recover from a token blob Garmin has started
         # rejecting. garminconnect's login() discards a rejected blob and runs a
         # fresh credential login, but only `if tokens_loaded and username and
