@@ -37,6 +37,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_schedule.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_changes.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_plan_store.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_analyses.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -111,6 +112,11 @@ checking CI + the Docker image (both 3.12).
   one transaction on Firestore). The `token` ties
   the write to the preview: if the plan or calendar moved since, it refuses. The
   order of the writes is what makes a failure recoverable, so keep it.
+- `tools/analyses.py` — saved run analyses in Firestore (`run_analyses`):
+  `save_run_analysis`, `set_run_analysis_response`, `get_run_analyses`. Only
+  what nothing else can return: Claude's wording about an activity and the
+  athlete's response to its suggestion. Separate from the plan and its log. The
+  wording is health data, so its arguments are opaque in the log.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector
   users; Garmin token storage (Firestore in prod, file locally).
 

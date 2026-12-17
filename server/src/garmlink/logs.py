@@ -187,6 +187,10 @@ _OPAQUE_ARGS: frozenset[tuple[str, str]] = frozenset({
     # Why a session was moved or skipped, in the athlete's own words.
     ("preview_session_change", "reason"),
     ("apply_session_change", "reason"),
+    # What Claude said about an activity: readings and how the athlete felt.
+    ("save_run_analysis", "findings"),
+    ("save_run_analysis", "interpretation"),
+    ("save_run_analysis", "suggestion"),
 })
 
 

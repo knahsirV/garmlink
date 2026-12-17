@@ -120,6 +120,7 @@ def summarize_activity(act: dict) -> dict:
         "training_load": _round(act.get("activityTrainingLoad")),
         "aerobic_te": _round(act.get("aerobicTrainingEffect")),
         "anaerobic_te": _round(act.get("anaerobicTrainingEffect")),
+        **self_report(act),
     }
     if is_cardio(sport):
         summary["distance_mi"] = miles(act.get("distance"))
@@ -132,6 +133,37 @@ def summarize_activity(act: dict) -> dict:
                 for z, seconds in enumerate(zones, start=1)
             }
     return {k: v for k, v in summary.items() if v is not None}
+
+
+# The watch asks two questions after an activity. Garmin stores the answers on a
+# 0-100 scale: feel in steps of 25, perceived effort as RPE x 10. The labels are
+# the words the watch shows, so the athlete reads back what they chose.
+FEEL_WORDS = {0: "very weak", 25: "weak", 50: "normal", 75: "strong", 100: "very strong"}
+EFFORT_WORDS = {
+    1: "very light", 2: "light", 3: "light", 4: "moderate", 5: "moderate",
+    6: "moderate", 7: "hard", 8: "hard", 9: "very hard", 10: "maximum",
+}
+
+
+def self_report(act: dict) -> dict:
+    """The athlete's own answers to the watch's feel and effort questions.
+
+    The activity list carries them at the top level; a single activity's
+    details carry them under `summaryDTO`. Skipped questions are absent, never
+    zero: zero feel is a real answer ("very weak").
+    """
+    nested = act.get("summaryDTO") or {}
+    feel = act.get("directWorkoutFeel", nested.get("directWorkoutFeel"))
+    rpe = act.get("directWorkoutRpe", nested.get("directWorkoutRpe"))
+    found: dict = {}
+    if isinstance(feel, (int, float)):
+        step = min(FEEL_WORDS, key=lambda k: abs(k - feel))
+        found["feel"] = FEEL_WORDS[step]
+    if isinstance(rpe, (int, float)) and rpe > 0:
+        effort = max(1, min(10, round(rpe / 10)))
+        found["effort"] = effort
+        found["effort_label"] = EFFORT_WORDS[effort]
+    return found
 
 
 def _round(value: Any) -> float | None:

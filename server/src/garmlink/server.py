@@ -34,6 +34,7 @@ from .tools.insights import mcp as insights_mcp
 from .tools.coaching import mcp as coaching_tools_mcp
 from .tools.changes import mcp as changes_mcp
 from .tools.today import mcp as today_mcp
+from .tools.analyses import mcp as analyses_mcp
 from .tools.plan import has_write_token, mcp as plan_mcp
 from .prompts import mcp as coaching_mcp
 
@@ -238,6 +239,9 @@ mcp.mount(changes_mcp)
 # plan in Firestore or the plan repo, per PLAN_BACKEND — but it is what the
 # coaching prompts read their athlete context from, so it ships with them.
 mcp.mount(plan_mcp)
+# Saved run analyses: Claude's wording about an activity and the athlete's
+# response, the one part of an analysis Garmin and the plan cannot return.
+mcp.mount(analyses_mcp)
 
 # Coaching workflows, exposed as MCP prompts rather than tools.
 mcp.mount(coaching_mcp)
