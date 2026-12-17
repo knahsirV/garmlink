@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training today: journeys</title>
+<style>:root {
+  --bg: #fafafc; --surface: #ffffff; --fg: #18182b; --fg-muted: #65657a;
+  --border: #d8d8e4; --accent: #4338ca;
+  --sans: "Hanken Grotesk", Inter, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+    --border: #2a2a44; --accent: #7c6ff0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+  --border: #2a2a44; --accent: #7c6ff0;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: var(--sans); background: var(--bg); color: var(--fg);
+  padding: var(--s7); line-height: 1.5; margin: 0;
+}
+.visual-diagram {
+  margin: 0; padding: var(--s5);
+  background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); overflow-x: auto;
+}
+.visual-label {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--fg-muted); letter-spacing: 0.06em;
+  margin-bottom: var(--s4); text-transform: uppercase;
+}
+.flow-grid {
+  display: grid;
+  grid-template-columns: auto 16px 1fr 16px 1fr 16px 1fr 16px 1fr 16px 1fr;
+  align-items: center; padding: var(--s3) 0; row-gap: var(--s2);
+}
+.flow-node {
+  padding: var(--s2); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  text-align: center; min-width: 0;
+}
+.flow-node-step { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--accent); margin-bottom: 1px; }
+.flow-node-label { font-size: 11px; font-weight: 600; color: var(--fg); }
+.flow-node-detail { font-size: 10px; color: var(--fg-muted); margin-top: 1px; }
+.flow-node-icon { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); }
+.flow-start { border-color: var(--accent); border-width: 2px; padding: var(--s2) var(--s3); }
+.flow-end { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
+.flow-arrow { height: 1px; background: var(--border); position: relative; }
+.flow-arrow::after {
+  content: ''; position: absolute; right: 0; top: -3px;
+  border-left: 4px solid var(--border);
+  border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+}
+.flow-gate { text-align: center; padding-top: var(--s1); }
+.flow-gate-connector { width: 1px; height: 10px; background: var(--border); margin: 0 auto; }
+.flow-gate-diamond {
+  width: 10px; height: 10px; background: var(--surface);
+  border: 1px solid var(--border);
+  transform: rotate(45deg); margin: 0 auto 4px;
+}
+.flow-gate-label { font-size: 10px; font-weight: 600; color: var(--fg-muted); }
+.flow-gate-action { font-size: 10px; color: var(--fg-muted); opacity: 0.6; }
+.flow-metric { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); font-size: 11px; }
+.flow-metric-value { font-weight: 600; color: var(--accent); }
+.flow-metric-label { color: var(--fg-muted); }
+</style>
+</head>
+<body>
+<div class="visual-diagram" style="margin-bottom:24px"><div class="visual-label">Flow: Morning: decide the day</div><div class="flow-grid"><div class="flow-node flow-start"><div class="flow-node-icon">◐</div><div class="flow-node-label">Open app</div><div class="flow-node-detail">phone, morning</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">1 · Now</div><div class="flow-node-label">Today's call</div><div class="flow-node-detail">Keep it easy · reason</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">2 · Now</div><div class="flow-node-label">Session as called</div><div class="flow-node-detail">eased; Planned: original</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">3 · Session</div><div class="flow-node-label">Steps</div><div class="flow-node-detail">zones, mobility after</div></div><div class="flow-arrow"></div><div class="flow-node flow-end"><div class="flow-node-step">4</div><div class="flow-node-label">Go train</div><div class="flow-node-detail">session on the watch</div></div><div class="flow-gate" style="grid-column: 3; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Data stale?</div><div class="flow-gate-action">show cache, hold the call</div></div><div class="flow-gate" style="grid-column: 5; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Disagree?</div><div class="flow-gate-action">Change sheet or Ask Claude</div></div><div class="flow-gate" style="grid-column: 7; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Rest call?</div><div class="flow-gate-action">rest card; following it earns XP</div></div></div></div><div class="visual-diagram" style="margin-bottom:24px"><div class="visual-label">Flow: After a session: see the result</div><div class="flow-grid"><div class="flow-node flow-start"><div class="flow-node-icon">◉</div><div class="flow-node-label">Activity lands</div><div class="flow-node-detail">Garmin sync</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">1 · Now</div><div class="flow-node-label">Result vs plan</div><div class="flow-node-detail">flags: over cap, short</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">2 · Now</div><div class="flow-node-label">Earned banner</div><div class="flow-node-detail">+XP · record · milestone</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">3 · Arc</div><div class="flow-node-label">Record or milestone</div><div class="flow-node-detail">what it was, what's next</div></div><div class="flow-arrow"></div><div class="flow-node flow-end"><div class="flow-node-step">4</div><div class="flow-node-label">Back to the day</div></div><div class="flow-gate" style="grid-column: 5; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Nothing earned?</div><div class="flow-gate-action">no banner, result only</div></div><div class="flow-gate" style="grid-column: 3; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Unplanned activity?</div><div class="flow-gate-action">judged and earns the same</div></div></div></div><div class="visual-diagram" style="margin-bottom:24px"><div class="visual-label">Flow: Week: what the week still needs</div><div class="flow-grid"><div class="flow-node flow-start"><div class="flow-node-icon">▦</div><div class="flow-node-label">Open Week</div><div class="flow-node-detail">phone or laptop</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">1 · Week</div><div class="flow-node-label">Headline</div><div class="flow-node-detail">8.4 mi + 2 core left</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">2 · Week</div><div class="flow-node-label">Day row</div><div class="flow-node-detail">planned vs done</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">3 · Change</div><div class="flow-node-label">Choose</div><div class="flow-node-detail">move/skip, day, reason</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">4 · Change</div><div class="flow-node-label">Check</div><div class="flow-node-detail">plan, Garmin, log</div></div><div class="flow-arrow"></div><div class="flow-node flow-end"><div class="flow-node-step">5</div><div class="flow-node-label">Saved</div><div class="flow-node-detail">week recomputes</div></div><div class="flow-gate" style="grid-column: 9; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Plan changed since?</div><div class="flow-gate-action">new preview, nothing saved</div></div><div class="flow-gate" style="grid-column: 5; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Past week?</div><div class="flow-gate-action">summary + what it earned</div></div></div></div><div class="visual-diagram" style="margin-bottom:24px"><div class="visual-label">Flow: Arc: how far, what's next</div><div class="flow-grid"><div class="flow-node flow-start"><div class="flow-node-icon">◆</div><div class="flow-node-label">Tap level badge</div><div class="flow-node-detail">or Arc tab</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">1 · Arc</div><div class="flow-node-label">Roadmap path</div><div class="flow-node-detail">phases from the plan</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">2 · Arc</div><div class="flow-node-label">Current phase</div><div class="flow-node-detail">milestones: earned/next/locked</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">3 · Arc</div><div class="flow-node-label">Milestone</div><div class="flow-node-detail">target vs current reading</div></div><div class="flow-arrow"></div><div class="flow-node flow-end"><div class="flow-node-step">4</div><div class="flow-node-label">Trend under the path</div><div class="flow-node-detail">miles, sleep, ceiling</div></div><div class="flow-gate" style="grid-column: 3; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Plan changed?</div><div class="flow-gate-action">milestones follow their phase</div></div><div class="flow-gate" style="grid-column: 7; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Dropped milestone?</div><div class="flow-gate-action">kept: no longer on the path</div></div></div></div><div class="visual-diagram" style="margin-bottom:24px"><div class="visual-label">Flow: Ask Claude: reason about a reading</div><div class="flow-grid"><div class="flow-node flow-start"><div class="flow-node-icon">?</div><div class="flow-node-label">Tap a reading</div><div class="flow-node-detail">HRV, session, milestone…</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">1 · Sheet</div><div class="flow-node-label">Context chip</div><div class="flow-node-detail">reading attached</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">2 · Sheet</div><div class="flow-node-label">Suggested or typed question</div></div><div class="flow-arrow"></div><div class="flow-node"><div class="flow-node-step">3 · Sheet</div><div class="flow-node-label">Answer</div><div class="flow-node-detail">in place, via sample</div></div><div class="flow-arrow"></div><div class="flow-node flow-end"><div class="flow-node-step">4</div><div class="flow-node-label">Close or act</div><div class="flow-node-detail">back where it opened</div></div><div class="flow-gate" style="grid-column: 7; grid-row: 2;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Suggests a change?</div><div class="flow-gate-action">prefilled Change sheet; you confirm</div></div><div class="flow-gate" style="grid-column: 7; grid-row: 3;"><div class="flow-gate-connector"></div><div class="flow-gate-diamond"></div><div class="flow-gate-label">Need more?</div><div class="flow-gate-action">Continue in chat: copies prompt</div></div></div></div>
+</body>
+</html>
