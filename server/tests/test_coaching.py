@@ -21,6 +21,7 @@ from garmlink.sports import (  # noqa: E402
     covered_window,
     normalize_sport,
     pounds,
+    self_report,
     summarize_activity,
 )
 from garmlink.tools.coaching import (  # noqa: E402
@@ -349,22 +350,18 @@ def test_prompts_lead_with_effectiveness_not_risk():
     )
 
 
-def test_activity_summary_carries_the_watch_answers():
-    """Feel and effort come from the activity list, or from summaryDTO in details."""
-    act = _activity("running", "2026-03-10 07:00:00", metres=5000, hr=150)
-    act.update({"directWorkoutFeel": 50, "directWorkoutRpe": 70})
-    summary = summarize_activity(act)
-    assert summary["feel"] == "normal"
-    assert summary["effort"] == 7 and summary["effort_label"] == "hard"
-
-    nested = _activity("running", "2026-03-10 07:00:00")
-    nested["summaryDTO"] = {"directWorkoutFeel": 0, "directWorkoutRpe": 10}
-    summary = summarize_activity(nested)
-    assert summary["feel"] == "very weak", "zero feel is an answer, not a gap"
-    assert summary["effort"] == 1 and summary["effort_label"] == "very light"
+def test_watch_answers_come_from_activity_details():
+    """Only details carry feel and effort, under summaryDTO; the list does not."""
+    found = self_report({"summaryDTO": {"directWorkoutFeel": 50, "directWorkoutRpe": 70}})
+    assert found == {"feel": "normal", "effort": 7, "effort_label": "hard"}
+    found = self_report({"summaryDTO": {"directWorkoutFeel": 0, "directWorkoutRpe": 10}})
+    assert found["feel"] == "very weak", "zero feel is an answer, not a gap"
+    assert found["effort"] == 1 and found["effort_label"] == "very light"
 
 
 def test_skipped_watch_questions_leave_no_fields():
+    assert self_report({"summaryDTO": {}}) == {}
+    assert self_report({}) == {}
     summary = summarize_activity(_activity("running", "2026-03-10 07:00:00"))
     assert not {"feel", "effort", "effort_label"} & summary.keys()
 

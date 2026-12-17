@@ -25,7 +25,7 @@ from ..schedule import (
     easy_hr_cap,
     planned_session,
 )
-from ..sports import summarize_activity
+from ..sports import self_report, summarize_activity
 from .insights import recovery_for
 from .plan import PlanError, load_plan, planned_as_of
 
@@ -53,6 +53,25 @@ async def _activities(client, start: date, end: date) -> list[dict]:
     )
     found = [summarize_activity(a) for a in (raw or [])]
     return sorted((a for a in found if a.get("start")), key=lambda a: a["start"])
+
+
+async def _with_self_report(client, activities: list[dict], day: date) -> list[dict]:
+    """Add the watch's feel and effort answers to the day's activities.
+
+    The activity list leaves them out, so each of the day's activities costs one
+    details call (usually one or two). A failed call leaves that activity as it
+    was: the answers are worth having, never worth failing get_today over.
+    """
+    key = day.isoformat()
+    todays = [a for a in activities if (a.get("start") or "")[:10] == key and a.get("activity_id")]
+    details = await asyncio.gather(
+        *(client.call("get_activity", a["activity_id"], ttl=ACTIVITY_TTL) for a in todays),
+        return_exceptions=True,
+    )
+    for activity, found in zip(todays, details):
+        if isinstance(found, dict):
+            activity.update(self_report(found))
+    return activities
 
 
 async def _review(
@@ -92,6 +111,9 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
     `conflicts` lists where the plan, the Garmin calendar and recovery disagree:
     report each one. `planned` is null when the plan does not cover the day,
     which is not a rest day. Nothing here knows about pain or illness.
+    Today's finished activities carry `feel`, `effort` (1-10) and `effort_label`
+    when the athlete answered the watch's questions; read effort against the
+    session's intent (an easy run rated hard is a fatigue signal).
     """
     client = get_garmin(ctx)
     day = _resolve(date_str)
@@ -136,6 +158,7 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
     else:
         # The real date, not `day`: looking ahead, the days between are still to
         # do, not missed.
+        activities = await _with_self_report(client, activities, day)
         review = await _review(start, day, _today(), plan, activities)
         today_key = day.isoformat()
         todays = [s for s in review["sessions"] if s["date"] == today_key]

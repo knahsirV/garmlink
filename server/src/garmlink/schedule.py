@@ -318,7 +318,7 @@ def _matches(part: dict, activity: dict) -> bool:
 
 def _brief(activity: dict) -> dict:
     keys = ("activity_id", "sport", "name", "distance_mi", "duration_min",
-            "avg_pace_per_mile", "avg_hr")
+            "avg_pace_per_mile", "avg_hr", "feel", "effort", "effort_label")
     out = {k: activity[k] for k in keys if k in activity}
     out["date"] = (activity.get("start") or "")[:10]
     if activity["sport"] == "running":

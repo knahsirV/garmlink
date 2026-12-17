@@ -120,7 +120,6 @@ def summarize_activity(act: dict) -> dict:
         "training_load": _round(act.get("activityTrainingLoad")),
         "aerobic_te": _round(act.get("aerobicTrainingEffect")),
         "anaerobic_te": _round(act.get("anaerobicTrainingEffect")),
-        **self_report(act),
     }
     if is_cardio(sport):
         summary["distance_mi"] = miles(act.get("distance"))
@@ -145,16 +144,16 @@ EFFORT_WORDS = {
 }
 
 
-def self_report(act: dict) -> dict:
+def self_report(details: dict) -> dict:
     """The athlete's own answers to the watch's feel and effort questions.
 
-    The activity list carries them at the top level; a single activity's
-    details carry them under `summaryDTO`. Skipped questions are absent, never
-    zero: zero feel is a real answer ("very weak").
+    Only an activity's details carry them, under `summaryDTO`: Garmin's activity
+    list leaves them out, so `summarize_activity` cannot report them. Skipped
+    questions are absent, never zero: zero feel is a real answer ("very weak").
     """
-    nested = act.get("summaryDTO") or {}
-    feel = act.get("directWorkoutFeel", nested.get("directWorkoutFeel"))
-    rpe = act.get("directWorkoutRpe", nested.get("directWorkoutRpe"))
+    summary = details.get("summaryDTO") or {}
+    feel = summary.get("directWorkoutFeel")
+    rpe = summary.get("directWorkoutRpe")
     found: dict = {}
     if isinstance(feel, (int, float)):
         step = min(FEEL_WORDS, key=lambda k: abs(k - feel))

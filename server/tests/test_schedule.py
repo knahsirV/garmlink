@@ -295,6 +295,8 @@ class _Garmin:
             "get_hrv_data": {"hrvSummary": {"status": "BALANCED"}},
             "get_body_battery": [],
             "get_training_readiness": [{"score": 80, "level": "HIGH"}],
+            "get_activity": {"activityId": 7, "summaryDTO": {
+                "directWorkoutFeel": 75, "directWorkoutRpe": 30}},
         }[method]
 
     def invalidate(self, method):
@@ -354,6 +356,17 @@ def test_get_today_joins_everything_and_stays_small():
     assert any("not on the Garmin calendar" in c for c in out["conflicts"]), out
     assert "failed" not in out, out
     assert len(json.dumps(out)) < 5000, len(json.dumps(out))
+
+
+def test_get_today_carries_the_watch_answers_for_the_day():
+    """The list has no feel or effort; get_today reads them from the day's details."""
+    out = _call("get_today", {"date_str": "2027-01-04"})
+    actual = out["done_today"][0]["actual"]
+    assert (actual["feel"], actual["effort"], actual["effort_label"]) == (
+        "strong", 3, "light"), out
+    earlier = _call("get_today", {"date_str": "2027-01-05"})
+    assert "feel" not in earlier["last_3_days"]["sessions"][0]["actual"], (
+        "only the day asked about costs details calls")
 
 
 def _run_all() -> bool:

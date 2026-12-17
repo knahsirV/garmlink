@@ -6,7 +6,7 @@ from fastmcp import Context, FastMCP
 
 from ..cache import ACTIVITY_TTL
 from ..deps import get_garmin
-from ..sports import summarize_activity
+from ..sports import self_report, summarize_activity
 
 mcp = FastMCP("activities")
 
@@ -36,13 +36,20 @@ async def get_activity(activity_id: int, ctx: Context) -> dict:
     """
     Return full details for a single activity by its ID, including splits,
     heart rate zones, pace, elevation, and all recorded metrics.  Use this
-    after get_activities to drill into a specific workout.
+    after get_activities to drill into a specific workout.  `feel`, `effort`
+    (1-10) and `effort_label` are the athlete's answers to the watch's
+    post-activity questions, absent when they were skipped; the activity list
+    does not carry them.
 
     Args:
         activity_id: Numeric Garmin activity ID.
     """
     client = get_garmin(ctx)
-    return await client.call("get_activity", activity_id, ttl=ACTIVITY_TTL)
+    details = await client.call("get_activity", activity_id, ttl=ACTIVITY_TTL)
+    if isinstance(details, dict):
+        # The watch's feel and effort answers, as words. Only details carry them.
+        details = {**self_report(details), **details}
+    return details
 
 
 @mcp.tool()
