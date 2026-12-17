@@ -1,46 +1,74 @@
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Adjust } from './parts.jsx';
-import { add, apply, canMove, day, fmt, mondayOf, preview, setChange, short, today } from './store.js';
+// Move or skip one session: choose, check what changes, then save once.
+import { Icon } from './icons.jsx';
+import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
+import { add, apply, canMove, day, fmt, mondayOf, preview, set, setChange, short, state, today } from './store.js';
 
-export default function Change({ c }) {
-  const working = c.step === 'reading' || c.step === 'writing', moving = c.action === 'move', monday = mondayOf(c.date);
+const REASONS = ['Travel', 'Tired', 'Sore', 'Busy', 'Weather', 'Other'];
+const dayLabel = d => fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+
+function Choose({ c }) {
+  const working = c.step === 'reading', moving = c.action === 'move', monday = mondayOf(c.date);
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(monday, i)).filter(d => d >= today() && d !== c.date);
-  const error = c.error && <div role="alert"><Adjust>{c.error}</Adjust></div>;
-
-  if (c.step === 'ask' || c.step === 'reading') return (
-    <div className="change">
-      {canMove(c.date) && (
-        <ToggleGroup type="single" value={c.action} disabled={working} aria-label="What to do with this session" className="seg" onValueChange={v => v && setChange({ action: v, to: null, error: null })}>
-          <ToggleGroupItem value="move" className="seg-item">Move</ToggleGroupItem>
-          <ToggleGroupItem value="skip" className="seg-item">Skip</ToggleGroupItem>
-        </ToggleGroup>
-      )}
-      {error}
-      {moving && days.length > 0 && (
-        <ToggleGroup type="single" value={c.to || ''} disabled={working} aria-label="Day to move to" className="pick" onValueChange={v => v && setChange({ to: v, error: null })}>
-          {days.map(d => <ToggleGroupItem key={d} value={d} className="pick-day">{fmt(d, { weekday: 'short' })} {day(d).getDate()}</ToggleGroupItem>)}
-        </ToggleGroup>
-      )}
-      {moving && <Label className="field-label">Or another date<Input id="change-to" type="date" className="field" min={today()} value={c.to || ''} disabled={working} onChange={e => setChange({ to: e.target.value, error: null })} /></Label>}
-      <Label className="field-label">Reason (optional, saved in the public log)<Input id="change-why" className="field" maxLength={200} value={c.reason} disabled={working} onChange={e => setChange({ reason: e.target.value })} /></Label>
-      <div className="change-row"><Button className="act is-main" disabled={working || (moving && !c.to)} onClick={preview}>{working ? 'Checking…' : 'See what changes'}</Button></div>
-    </div>
-  );
-
-  const v = c.view, rows = [...v.plan.map(d => [fmt(d.date, { weekday: 'short' }) + ' ' + short(d.date), d.was + ' → ' + d.now]), ['Garmin', v.garmin], v.log && ['Log', v.log.change + '. Reason: ' + v.log.reason]].filter(Boolean);
+  const other = c.to && !days.includes(c.to);
   return (
-    <div className="change">
-      <div className="change-title">Check before saving</div>
-      {error}
-      {rows.map(([k, x]) => <div key={k} className="change-line"><strong>{k}</strong><span>{x}</span></div>)}
-      {v.warnings.length > 0 && <div className="now-adjust"><span className="now-adjust-tag">Before you confirm</span>{v.warnings.map(w => <span key={w} className="now-adjust-text">{w}</span>)}</div>}
-      <div className="change-row">
-        <Button className="act is-main" disabled={working} onClick={apply}>{working ? 'Saving…' : moving ? 'Move it' : 'Skip it'}</Button>
-        <Button variant="secondary" className="act" disabled={working} onClick={() => setChange({ step: 'ask', error: null })}>Back</Button>
+    <>
+      <div><div className="label">{dayLabel(c.date)}</div><div className="sh-title" style={{ marginTop: 4 }}>{c.session}</div></div>
+      {canMove(c.date) && (
+        <div className="seg" role="group" aria-label="Move or skip">
+          {['move', 'skip'].map(a => <button key={a} type="button" aria-pressed={c.action === a} disabled={working} onClick={() => setChange({ action: a, to: null, error: null })}>{a === 'move' ? 'Move' : 'Skip'}</button>)}
+        </div>
+      )}
+      {moving && (
+        <div className="field"><span className="label">To</span>
+          <div className="chips">
+            {days.map(d => <button key={d} type="button" className="chip" aria-pressed={c.to === d} disabled={working} onClick={() => setChange({ to: d, error: null })}>{fmt(d, { weekday: 'short' })} {day(d).getDate()}</button>)}
+            <label className="chip" aria-pressed={other ? 'true' : 'false'} style={other ? { background: 'var(--ink)', color: 'var(--surface)', borderColor: 'var(--ink)' } : undefined}>
+              {other ? short(c.to) : 'Another date'}
+              <input type="date" className="sr" min={today()} value={c.to || ''} disabled={working} onChange={e => setChange({ to: e.target.value, error: null })} aria-label="Another date" />
+            </label>
+          </div>
+        </div>
+      )}
+      <div className="field"><span className="label">Why · optional</span>
+        <div className="chips">{REASONS.map(r => <button key={r} type="button" className="chip" aria-pressed={c.reason === r} disabled={working} onClick={() => setChange({ reason: c.reason === r ? '' : r })}>{r}</button>)}</div>
       </div>
+      {c.error && <Note icon="warn" err>{c.error}</Note>}
+      <Pill disabled={working || (moving && !c.to)} onClick={preview}>{working ? 'Checking…' : 'Show me the changes'}</Pill>
+    </>
+  );
+}
+
+function Check({ c }) {
+  const v = c.view, working = c.step === 'writing', moving = c.action === 'move';
+  const rows = [...v.plan.map(d => [dayLabel(d.date), d.was, d.now]), ['Garmin', null, v.garmin], v.log && ['Log', null, v.log.change + (v.log.reason ? ' · ' + v.log.reason : '')]].filter(Boolean);
+  return (
+    <>
+      <div><div className="label">Check before saving</div><div className="sh-title" style={{ marginTop: 4 }}>{moving ? `${c.session} to ${fmt(c.to, { weekday: 'long' })}` : `Skip ${c.session}`}</div></div>
+      <div className="swap">{rows.map(([k, was, now]) => <div key={k} className="r"><span className="k">{k}</span><span className="v">{was != null && <>{was}<span className="to">→</span></>}{now}</span></div>)}</div>
+      {v.warnings.length > 0 && <div className="heads"><span className="label">Heads up</span>{v.warnings.join(' ')}</div>}
+      {c.error && <Note icon="warn" err>{c.error}</Note>}
+      <Pill disabled={working} onClick={apply}>{working ? 'Saving…' : moving ? 'Move it' : 'Skip it'}</Pill>
+      <Link disabled={working} onClick={() => setChange({ step: 'ask', error: null })}>Back</Link>
+    </>
+  );
+}
+
+export function ChangeSheet() {
+  const c = state.change;
+  if (!c) return null;
+  const close = () => { if (c.step !== 'writing') setChange(null); };
+  return <Sheet label="Move or skip" onClose={close}>{c.step === 'review' || c.step === 'writing' ? <Check c={c} /> : <Choose c={c} />}</Sheet>;
+}
+
+// After a save: what happened, and anything left to do by hand.
+export function SavedNote() {
+  const n = state.note;
+  if (!n) return null;
+  return (
+    <div className="foul" role="status">
+      <div className="t"><span className={n.lines.length ? 'live' : 'done-dot'} />{n.title}
+        <button type="button" className="close" aria-label="Dismiss" onClick={() => set({ note: null })}><Icon name="x" size={16} /></button></div>
+      {n.lines.length ? <Bullets items={n.lines} /> : <Bullets items={['The plan and its log are updated, and Garmin with them if the workout was there']} />}
     </div>
   );
 }

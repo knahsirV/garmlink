@@ -106,7 +106,8 @@ function withoutSnapshot(tokens) {
 }
 
 
-const state = { tab: read('tab') || 'Today', day: today(), week: mondayOf(today()), bar: null, doc: 'Plan', change: null, note: null, msg: null, busy: false };
+const OLD_TABS = { Today: 'Now', Progress: 'Stats', Plan: 'Now' };
+const state = { tab: OLD_TABS[read('tab')] || read('tab') || 'Now', day: today(), week: mondayOf(today()), bar: null, doc: 'Plan', change: null, note: null, msg: null, busy: false };
 const listeners = new Set();
 let version = 0;
 export const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -243,7 +244,7 @@ async function load() {
     // permission question once.
     await get('plan'); render();
     const keys = new Set(['today', weekKey(mondayOf(today())), weekKey(mondayOf(state.day)), weekKey(state.week)]);
-    if (state.tab === 'Progress') PROGRESS.forEach(k => keys.add(k)); else PROGRESS.forEach(k => { if (data[k]) data[k].at = 0; });
+    if (state.tab === 'Stats') PROGRESS.forEach(k => keys.add(k)); else PROGRESS.forEach(k => { if (data[k]) data[k].at = 0; });
     const rest = await Promise.allSettled([...keys].map(k => get(k).then(render)));
     const bad = rest.find(x => x.status === 'rejected');
     if (bad) throw bad.reason;
@@ -254,12 +255,12 @@ async function load() {
 
 
 export function show(tab) {
-  state.tab = ['Today', 'Week', 'Progress', 'Plan'].includes(tab) ? tab : 'Today';
+  state.tab = ['Now', 'Week', 'Stats'].includes(tab) ? tab : 'Now';
   save('tab', state.tab);
-  if (state.tab === 'Progress') want(PROGRESS.filter(k => !fresh(k)));
+  if (state.tab === 'Stats') want(PROGRESS.filter(k => !fresh(k)));
   emit(); window.scrollTo(0, 0);
 }
-export function openDay(date) { state.day = date; want([weekKey(mondayOf(date))]); show('Today'); }
+export function openDay(date) { state.day = date; want([weekKey(mondayOf(date))]); emit(); }
 export function openWeek(monday) { state.week = monday; want([weekKey(monday)]); emit(); }
 export const updatedAt = () => data.today && data.today.at || data.plan && data.plan.at;
 export const getPlan = () => plan;

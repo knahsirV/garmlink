@@ -1,48 +1,109 @@
-import { Card, Item, Result, Ring, facts } from './parts.jsx';
-import { add, failed, fmt, gap, getPlan, mi, mondayOf, openDay, openWeek, plannedMiles, plannedText, runs, sessionsOn, short, state, today, week, weekKey } from './store.js';
+// Week: what is still planned, the seven days, and the chosen day.
+import { Icon } from './icons.jsx';
+import { DotBar, Dot, Pill, SPORT_ICON } from './ui.jsx';
+import { Header } from './Header.jsx';
+import { SavedNote } from './Change.jsx';
+import { add, day, failed, fmt, gap, getPlan, mi, mondayOf, openDay, openWeek, plannedMiles, plannedText, primaryFamily, runs, sessionsOn, short, startChange, state, today, week, weekKey } from './store.js';
+
+const FAMILY_ICON = { run: 'run', strength: 'lift', swim: 'swim', bike: 'bike', mobility: 'mobility' };
+const SHORT = { run: 'RUN', strength: 'STR', swim: 'SWIM', bike: 'BIKE', mobility: 'MOB' };
+const NOUN = { run: ['run', 'runs'], strength: ['strength session', 'strength sessions'], swim: ['swim', 'swims'], bike: ['ride', 'rides'], mobility: ['mobility session', 'mobility sessions'] };
+// "2 runs and Strength: Posterior Chain"; past one of a kind, a count.
+function said(list) {
+  const by = {};
+  list.forEach(s => { const f = primaryFamily(s.planned) || 'other'; (by[f] = by[f] || []).push(s.planned); });
+  const bits = Object.entries(by).map(([f, l]) => f === 'run' || l.length > 1 ? `${l.length} ${(NOUN[f] || ['session', 'sessions'])[l.length > 1 ? 1 : 0]}` : l[0]);
+  return bits.join(', ').replace(/, ([^,]*)$/, ' and $1');
+}
+const finished = s => s.status === 'done' || s.status === 'moved';
+
+function tag(list, date, now) {
+  if (!list.length) return (date >= now && plannedText(date)) ? '' : 'REST';
+  const s = list[0], fam = primaryFamily(s.planned);
+  return fam === 'run' && s.planned_mi ? s.planned_mi + ' MI' : SHORT[fam] || '';
+}
+
+function status(list, extra, date, now) {
+  if (list.some(s => s.status === 'missed')) return 'miss';
+  if ((list.length && list.every(finished)) || (!list.length && extra.length)) return 'done';
+  if (date === now) return 'today';
+  return list.length ? 'plan' : '';
+}
+
+function Day({ date }) {
+  const now = today(), { list, extra } = sessionsOn(date);
+  const open = list.filter(s => s.status === 'to do' && date >= now);
+  return (
+    <>
+      {list.map((s, i) => {
+        const fam = primaryFamily(s.planned), a = s.actual;
+        return (
+          <div className="card" key={i}>
+            <div className="label"><Icon name={FAMILY_ICON[fam] || 'steps'} size={16} />{fmt(date, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')} · {s.status === 'to do' ? 'planned' : s.status}</div>
+            <div className="big">{s.planned}</div>
+            {a && <div className="meta">{[a.distance_mi && a.distance_mi + ' mi', a.avg_pace_per_mile && a.avg_pace_per_mile + '/mi', a.avg_hr && a.avg_hr + ' bpm', a.duration_min && Math.round(a.duration_min) + ' min'].filter(Boolean).join(' · ')}</div>}
+            {(s.flags || []).map(f => <div key={f} className="meta" style={{ color: 'var(--ink2)', marginTop: 6 }}>{f.charAt(0).toUpperCase() + f.slice(1)}</div>)}
+          </div>
+        );
+      })}
+      {extra.map((a, i) => <div className="card" key={'x' + i}><div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />Not in the plan</div><div className="big">{a.name}</div></div>)}
+      {!list.length && !extra.length && <div className="card"><div className="label">{fmt(date, { weekday: 'long' })}</div><div className="big">{(date >= now && plannedText(date)) || 'Rest'}</div></div>}
+      {open.length > 0 && <Pill icon="move" onClick={() => startChange(open[0].planned, date)}>Move or skip {fmt(date, { weekday: 'long' })}</Pill>}
+    </>
+  );
+}
 
 export default function Week() {
   const monday = state.week, now = today(), here = mondayOf(now), w = week(monday), off = gap(here, monday) / 7, race = getPlan().race;
-  const name = off === 0 ? 'This week' : off === -1 ? 'Last week' : off === 1 ? 'Next week' : short(monday);
+  const name = off === 0 ? 'This week' : off === -1 ? 'Last week' : off === 1 ? 'Next week' : 'Week of ' + short(monday);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(monday, i));
+  const chosen = days.includes(state.day) ? state.day : days.includes(now) ? now : days[0];
+  const ahead = days.filter(d => d >= now).flatMap(d => sessionsOn(d).list.filter(s => s.status === 'to do'));
+  const leftMi = mi(ahead.reduce((n, s) => n + (s.planned_mi || 0), 0));
+  const runsLeft = ahead.filter(s => primaryFamily(s.planned) === 'run').length, others = ahead.filter(s => primaryFamily(s.planned) !== 'run');
   const core = w && w.sessions.filter(s => !/\(optional\)/i.test(s.planned)).length;
-  const ran = w && mi(runs(w).reduce((n, a) => n + a.distance_mi, 0)), goal = w && plannedMiles(monday, w);
+  const ran = w ? mi(runs(w).reduce((n, a) => n + a.distance_mi, 0)) : 0, goal = w ? plannedMiles(monday, w) : 0;
+  const loading = !w && monday < here;
+
   return (
-    <>
-      <div className="week-nav">
-        <button type="button" className="step" aria-label="Previous week" onClick={() => openWeek(add(monday, -7))}>‹</button>
-        <div className="week-name"><h2 className="panel-title">{name}</h2><span className="now-dim">{short(monday)} – {short(add(monday, 6))}</span></div>
-        <button type="button" className="step" aria-label="Next week" disabled={!!race && monday >= race.monday} onClick={() => openWeek(add(monday, 7))}>›</button>
+    <div className="scroll">
+      <Header />
+      <SavedNote />
+      <div className="weekhdr">
+        <button type="button" className="chev" aria-label="Previous week" onClick={() => openWeek(add(monday, -7))}><Icon name="back" size={16} /></button>
+        <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 600 }}>{name}</div><div className="label">{short(monday)} – {fmt(add(monday, 6), { day: 'numeric' })}</div></div>
+        <button type="button" className="chev" aria-label="Next week" disabled={!!race && monday >= race.monday} onClick={() => openWeek(add(monday, 7))}><Icon name="next" size={16} /></button>
       </div>
-      {off !== 0 && <button type="button" className="back" onClick={() => openWeek(here)}>Back to this week</button>}
-      {!w && monday < here ? <p className="now-footnote">{failed[weekKey(monday)] ? "This week didn't load." : 'Loading the week…'}</p> : (
-        <div className="cols is-week">
-          <div>
-            {w && <div className="ring-grid">
-              <Ring value={w.core_done} total={core} label="Core sessions" family="strength" sub={off === 0 && `${w.core_done} of ${w.core_due} due so far`} />
-              <Ring value={ran} total={goal} label="Miles run" family="run" sub={goal && ran > goal ? `${mi(ran - goal)} over the plan` : off === 0 && goal ? `${mi(goal - ran)} left at most` : !goal && ran ? 'no total planned' : null} />
-            </div>}
-            {w && w.warning && <div className="callout">{w.warning}</div>}
+      {loading ? <p className="foot" role="status">{failed[weekKey(monday)] ? "This week didn't load. Tap the date at the top to try again." : 'Loading the week…'}</p> : (
+        <>
+          {add(monday, 6) >= now && ahead.length > 0 ? (
+            <div><div className="label">Still planned</div><Dot size={72}>{leftMi ? leftMi + ' mi' : ahead.length + (ahead.length === 1 ? ' session' : ' sessions')}</Dot>
+              <div style={{ fontSize: 15, marginTop: 6 }}>{said(ahead)}</div></div>
+          ) : (
+            <div><div className="label">{monday < here ? 'Ran' : 'Planned'}</div><Dot size={72}>{(monday < here ? ran : goal) + ' mi'}</Dot></div>
+          )}
+          <div className="cal" role="group" aria-label="Days of the week">
+            {days.map(date => {
+              const { list, extra } = sessionsOn(date), st = status(list, extra, date, now);
+              return (
+                <button key={date} type="button" className={'cd' + (date === chosen ? ' sel' : '') + (date === now ? ' today' : '')} aria-pressed={date === chosen} onClick={() => openDay(date)}
+                  aria-label={fmt(date, { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + (list.map(s => s.planned + ', ' + s.status).join('; ') || 'rest')}>
+                  <span className="label">{fmt(date, { weekday: 'narrow' })}</span><span className="n">{day(date).getDate()}</span>
+                  <span className={'st ' + st} /><span className="a">{tag(list, date, now)}</span>
+                </button>
+              );
+            })}
           </div>
-          <div>
-            <Card label="Planned against done">
-              {[0, 1, 2, 3, 4, 5, 6].map(i => {
-                const date = add(monday, i), { list, extra, blank } = sessionsOn(date);
-                return (
-                  <button key={date} type="button" className={'wk-day' + (date === now ? ' is-today' : '')} onClick={() => openDay(date)}>
-                    <div className="wk-date"><span>{date === now ? 'Today' : fmt(date, { weekday: 'short' })}</span><small>{short(date)}</small></div>
-                    <div className="wk-body">
-                      {list.map((s, j) => <Item key={j} name={s.planned} s={s}><Result s={s} /></Item>)}
-                      {extra.map((a, j) => <Item key={'x' + j} name={a.name}><div className="now-dim">{facts(a)}</div></Item>)}
-                      {!list.length && !extra.length && <div className="now-dim">{blank ? 'Nothing written in the plan' : (date >= now && plannedText(date)) || 'Rest'}</div>}
-                    </div>
-                  </button>
-                );
-              })}
-            </Card>
-            <p className="now-footnote">Tap a day to open it. Past days are judged by the plan as it stood then.</p>
-          </div>
-        </div>
+          <Day date={chosen} />
+          {w && (
+            <div className="bars">
+              <div><div className="label" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Miles</span><span>{ran}/{goal || '–'}</span></div><DotBar on={goal ? Math.round(Math.min(1, ran / goal) * 12) : 0} label={`${ran} of ${goal} miles`} /></div>
+              <div><div className="label" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Core</span><span>{w.core_done}/{core}</span></div><DotBar on={core ? Math.round(w.core_done / core * 12) : 0} label={`${w.core_done} of ${core} core sessions`} /></div>
+            </div>
+          )}
+          {w && w.warning && <p className="foot">{w.warning}</p>}
+        </>
       )}
-    </>
+    </div>
   );
 }

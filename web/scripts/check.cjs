@@ -9,21 +9,19 @@ const parts = ['plan', 'reference', 'log'].map(n => ({ path: `content/${n}.md`, 
 sample.get_training_plan = { ...sample.get_training_plan, parts, markdown: parts.map(p => p.markdown).join('\n\n') };
 const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>' +
   fs.readFileSync(path.join(root, 'dist/training-today.html'), 'utf8') + '</body></html>';
-const font = (name, file) => `@font-face{font-family:"${name}";font-weight:1 1000;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'node_modules', file)).toString('base64')})}`;
-const fonts = font('Manrope', '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') + font('Instrument Serif', '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2');
-
 const tab = n => `[role=tab]:has-text("${n}")`;
-const look = ['text="Change"', 'button:has-text("Thu 17")', 'text="See what changes"'], move = [...look, 'text="Move it"'];
+const look = ['button.link:has-text("Move or skip")', '.sheet button:has-text("Thu 17")', 'text="Show me the changes"'], move = [...look, 'text="Move it"'];
 // name, width, colours, how Garmlink behaves, taps, text that must show
 const CASES = [
-  ['today', 390, 'light', 'ok', [], 'Romanian deadlift'], ['week', 390, 'dark', 'ok', [tab('Week')], 'Planned against done'],
-  ['progress', 390, 'light', 'ok', [tab('Progress')], 'Miles a week'], ['plan', 390, 'light', 'ok', [tab('Plan')], 'Rules'],
-  ['january', 390, 'light', 'ok', [tab('Week'), ...Array(3).fill('[aria-label="Next week"]'), 'button.wk-day:nth-of-type(2)'], 'Run: Quality'],
-  ['wide-today', 1200, 'light', 'ok', [], 'Recovery'], ['wide-progress', 1200, 'dark', 'ok', [tab('Progress')], 'Sleep'],
+  ['now', 390, 'light', 'ok', [], 'Romanian deadlift'], ['week', 390, 'light', 'ok', [tab('Week')], 'Still planned'],
+  ['stats', 390, 'light', 'ok', [tab('Stats')], 'Road to the Ironman'],
+  ['january', 390, 'light', 'ok', [tab('Week'), ...Array(3).fill('[aria-label="Next week"]'), '.cal button:nth-of-type(2)'], 'Run: Quality'],
+  ['wide-now', 1200, 'light', 'ok', [], "Today's call"], ['wide-stats', 1200, 'light', 'ok', [tab('Stats')], 'VO2max'],
   ['preview', 390, 'light', 'ok', look, 'Check before saving'], ['moved', 390, 'light', 'ok', move, 'moved from'],
   ['refused', 390, 'light', 'refuse', look, 'already has'], ['stale', 390, 'light', 'stale', move, 'nothing was saved'],
   ['partly', 390, 'light', 'part', move, 'Still on Garmin'], ['declined', 390, 'light', 'approval_required', move, 'needs your approval'],
-  ['no-answer', 390, 'light', 'server_unavailable', move, 'may or may not'], ['signed-out', 390, 'light', 'needs_reauth', [], 'sign in again']
+  ['no-answer', 390, 'light', 'server_unavailable', move, 'may or may not'], ['signed-out', 390, 'light', 'needs_reauth', [], 'sign in again'],
+  ['offline', 390, 'light', 'down', [], 'No data']
 ];
 
 (async () => {
@@ -33,12 +31,14 @@ const CASES = [
     const page = await context.newPage(), wrong = [];
     page.on('pageerror', e => wrong.push(e.message));
     await page.clock.setFixedTime(new Date('2026-12-16T18:30:00Z'));
-    await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: fonts }));
+    // The page must not reach the network: fonts and icons are inlined.
+    await page.route('**', r => r.request().url().startsWith('http://page.test/') ? r.continue() : (wrong.push('fetched ' + r.request().url()), r.abort()));
     await page.route('http://page.test/**', r => r.fulfill({ contentType: 'text/html', body: html }));
     await page.addInitScript(([data, mode]) => {
       window.writes = 0;
       const answer = (tool, input) => {
-        if (mode === 'needs_reauth') throw { code: mode, message: 'x' };
+        if (mode === 'needs_reauth' || mode === 'down') throw { code: mode === 'down' ? 'server_unavailable' : mode, message: 'x' };
+        if (false) throw { code: mode, message: 'x' };
         if (tool === 'preview_session_change' && mode === 'refuse') return { error: 'Thu Dec 17 already has a session.' };
         if (tool !== 'apply_session_change') return data[input && input.end_date ? tool + ':' + input.end_date : tool];
         window.writes++;
