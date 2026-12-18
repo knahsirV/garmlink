@@ -2,10 +2,10 @@
 // Garmlink, drawn the way the artifact's Now screen draws it. Tapping opens the
 // artifact; when signed out, it opens this script to sign in.
 
-import { Circle, HStack, Image, RoundedRectangle, Script, Spacer, Text, VStack, Widget } from "scripting"
+import { Circle, EnvironmentValuesReader, HStack, Image, RoundedRectangle, Script, Spacer, Text, VStack, Widget } from "scripting"
 import { DotText, fit } from "./dots"
 import { fetchToday, isSignedIn, readCache, SignedOut } from "./garmlink"
-import { ARTIFACT_URL, C, MONO, SKY, tracking } from "./theme"
+import { ACCENT, ARTIFACT_URL, GLASS, MONO, PAPER, Palette, SKY, tracking } from "./theme"
 import { view, View } from "./today"
 
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
@@ -14,6 +14,9 @@ const now = new Date()
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 const dateLine = (d: Date) => `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${d.getDate()}`
 const clock = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`
+
+// The palette for this render, chosen in main() from how iOS is drawing the widget.
+let P: Palette = PAPER
 
 type State =
   | { kind: "live"; v: View; at: Date }
@@ -40,9 +43,9 @@ async function load(): Promise<State> {
 // ---------------------------------------------------------------------------
 // pieces, after web/src/theme.css
 
-function Label({ text, size = 11, color = C.ink2 }: { text: string; size?: number; color?: string }) {
+function Label({ text, size = 11, color }: { text: string; size?: number; color?: string }) {
   return (
-    <Text font={size} {...MONO} kerning={tracking(size)} foregroundStyle={color} lineLimit={1}>
+    <Text font={size} {...MONO} kerning={tracking(size)} foregroundStyle={color ?? P.ink2} lineLimit={1}>
       {text}
     </Text>
   )
@@ -54,7 +57,7 @@ function Header({ s, compact }: { s: State; compact: boolean }) {
   if (!compact && s.kind === "live") text += ` · UPDATED ${clock(s.at)}`
   return (
     <HStack spacing={8}>
-      <Circle fill={C.red} frame={{ width: 7, height: 7 }} />
+      <Circle fill={P.red} frame={{ width: 7, height: 7 }} />
       <Label text={text} />
       <Spacer />
     </HStack>
@@ -71,8 +74,8 @@ function Reasons({ items, size = 13, max = 3 }: { items: string[]; size?: number
         const note = !icon
         return (
           <HStack spacing={4}>
-            {icon ? <Image systemName={icon} font={size - 1} fontWeight="semibold" foregroundStyle={C.ink2} /> : null}
-            <Text font={size} foregroundStyle={note ? C.ink2 : C.ink} lineLimit={1}>{r}</Text>
+            {icon ? <Image systemName={icon} font={size - 1} fontWeight="semibold" foregroundStyle={P.ink2} /> : null}
+            <Text font={size} foregroundStyle={note ? P.ink2 : P.ink} lineLimit={1}>{r}</Text>
           </HStack>
         )
       })}
@@ -82,7 +85,7 @@ function Reasons({ items, size = 13, max = 3 }: { items: string[]; size?: number
 
 function Call({ heading, width, height, lines, maxDot }: { heading: string; width: number; height: number; lines: number; maxDot: number }) {
   const f = fit(heading, width, height, lines, maxDot)
-  return <DotText lines={f.lines} dot={f.dot} />
+  return <DotText lines={f.lines} dot={f.dot} color={P.ink} />
 }
 
 function headingOf(s: State) {
@@ -109,10 +112,10 @@ function Small({ s, w }: { s: State; w: number }) {
       <Call heading={headingOf(s)} width={w} height={60} lines={2} maxDot={5} />
       <Spacer />
       {v && v.session
-        ? <Text font={13} fontWeight="semibold" foregroundStyle={C.ink} lineLimit={1}>{v.session.title}</Text>
+        ? <Text font={13} fontWeight="semibold" foregroundStyle={P.ink} lineLimit={1}>{v.session.title}</Text>
         : v && v.tomorrow
-          ? <Text font={12} foregroundStyle={C.ink2} lineLimit={1}>Tomorrow: {v.tomorrow}</Text>
-          : <Text font={12} foregroundStyle={C.ink2} lineLimit={2}>{reasonsOf(s)[0]}</Text>}
+          ? <Text font={12} foregroundStyle={P.ink2} lineLimit={1}>Tomorrow: {v.tomorrow}</Text>
+          : <Text font={12} foregroundStyle={P.ink2} lineLimit={2}>{reasonsOf(s)[0]}</Text>}
     </VStack>
   )
 }
@@ -130,11 +133,11 @@ function Medium({ s, w }: { s: State; w: number }) {
       {v && v.session ? (
         <HStack spacing={8}>
           <Label text={v.session.label} />
-          <Text font={14} fontWeight="bold" foregroundStyle={C.ink} lineLimit={1}>{v.session.title}</Text>
+          <Text font={14} fontWeight="bold" foregroundStyle={P.ink} lineLimit={1}>{v.session.title}</Text>
           {v.more ? <Label text={`+${v.more}`} /> : null}
         </HStack>
       ) : v && v.tomorrow ? (
-        <Text font={12} foregroundStyle={C.ink2} lineLimit={1}>Tomorrow: {v.tomorrow}</Text>
+        <Text font={12} foregroundStyle={P.ink2} lineLimit={1}>Tomorrow: {v.tomorrow}</Text>
       ) : null}
     </VStack>
   )
@@ -150,10 +153,10 @@ function Card({ session, maxSteps }: { session: NonNullable<View["session"]>; ma
       spacing={0}
       padding={{ top: 14, leading: 16, trailing: 16, bottom: 10 }}
       frame={{ maxWidth: "infinity", alignment: "leading" }}
-      background={<RoundedRectangle fill="rgba(251,250,247,0.6)" cornerRadius={20} />}
+      background={<RoundedRectangle fill={P.card} cornerRadius={20} />}
     >
       <Label text={session.label} />
-      <Text font={20} fontWeight="bold" foregroundStyle={C.ink} lineLimit={1} padding={{ top: 4, bottom: 6 }}>
+      <Text font={20} fontWeight="bold" foregroundStyle={P.ink} lineLimit={1} padding={{ top: 4, bottom: 6 }}>
         {session.title}
       </Text>
       {steps.map((st, i) => (
@@ -161,9 +164,9 @@ function Card({ session, maxSteps }: { session: NonNullable<View["session"]>; ma
           <Divider />
           <HStack spacing={12} padding={{ vertical: 6 }}>
             <Label text={String(i + 1)} />
-            <Text font={13} fontWeight="semibold" foregroundStyle={C.ink} lineLimit={1}>{st.name}</Text>
+            <Text font={13} fontWeight="semibold" foregroundStyle={P.ink} lineLimit={1}>{st.name}</Text>
             <Spacer />
-            {st.amount ? <Text font={12} {...MONO} foregroundStyle={C.ink} lineLimit={1}>{st.amount}</Text> : null}
+            {st.amount ? <Text font={12} {...MONO} foregroundStyle={P.ink} lineLimit={1}>{st.amount}</Text> : null}
           </HStack>
         </VStack>
       ))}
@@ -173,7 +176,7 @@ function Card({ session, maxSteps }: { session: NonNullable<View["session"]>; ma
 }
 
 function Divider() {
-  return <VStack frame={{ maxWidth: "infinity", height: 1 }} background={C.line} />
+  return <VStack frame={{ maxWidth: "infinity", height: 1 }} background={P.line} />
 }
 
 function Large({ s, w }: { s: State; w: number }) {
@@ -191,7 +194,7 @@ function Large({ s, w }: { s: State; w: number }) {
       {v && v.session ? <Card session={v.session} maxSteps={4} /> : null}
       <Spacer />
       {v && v.tomorrow ? (
-        <HStack><Spacer /><Text font={12} foregroundStyle={C.ink2}>Tomorrow: {v.tomorrow}</Text><Spacer /></HStack>
+        <HStack><Spacer /><Text font={12} foregroundStyle={P.ink2}>Tomorrow: {v.tomorrow}</Text><Spacer /></HStack>
       ) : null}
     </VStack>
   )
@@ -214,11 +217,14 @@ async function main() {
   const family = Widget.family
   const w = Widget.displaySize.width - 32
   const accessory = family === "accessoryRectangular" || family === "accessoryCircular"
-  const body =
-    family === "systemSmall" ? <Small s={s} w={w} /> :
-    family === "systemLarge" || family === "systemExtraLarge" ? <Large s={s} w={w} /> :
-    accessory ? <Rectangular s={s} /> :
-    <Medium s={s} w={w} />
+  const ownBackdrop = Widget.isBlurMode || Widget.isTransparentMode || Widget.isTransparentBackground
+  const body = (mode: string) => {
+    P = mode !== "fullColor" ? ACCENT : ownBackdrop ? GLASS : PAPER
+    return family === "systemSmall" ? <Small s={s} w={w} /> :
+      family === "systemLarge" || family === "systemExtraLarge" ? <Large s={s} w={w} /> :
+      accessory ? <Rectangular s={s} /> :
+      <Medium s={s} w={w} />
+  }
 
   // Try again in 30 minutes, sooner after a failure, and just after midnight
   // whatever happens, so a new day never shows yesterday's call.
@@ -227,11 +233,16 @@ async function main() {
 
   Widget.present(
     <VStack
+      // Scripting doesn't add WidgetKit's content margins, so the widget keeps its
+      // own: 16pt, which is also what `w` above takes off the width.
+      padding={accessory ? 0 : 16}
       frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
       widgetURL={s.kind === "signedOut" ? Script.createRunURLScheme(Script.name) : ARTIFACT_URL}
       widgetBackground={accessory ? undefined : SKY}
     >
-      {body}
+      <EnvironmentValuesReader keys={["widgetRenderingMode"]}>
+        {(env: any) => body(String(env.widgetRenderingMode ?? "fullColor"))}
+      </EnvironmentValuesReader>
     </VStack>,
     { policy: "after", date: next < midnight ? next : midnight },
   )
