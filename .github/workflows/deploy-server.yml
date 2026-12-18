@@ -121,6 +121,12 @@ jobs:
           ALLOW_UNAUTHENTICATED: '1'
         run: python tests/test_changes.py
 
+      - name: Easing a run
+        env:
+          GARMIN_EMAIL: test@example.invalid
+          ALLOW_UNAUTHENTICATED: '1'
+        run: python tests/test_ease.py
+
       # Offline: an in-memory store stands in for Firestore.
       - name: The plan in Firestore — versions, frozen days, atomic writes
         env:

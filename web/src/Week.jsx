@@ -2,6 +2,8 @@
 import { Icon } from './icons.jsx';
 import { DotBar, Dot, Pill, SPORT_ICON } from './ui.jsx';
 import { Header } from './Header.jsx';
+import { AnalyzeLink } from './Analysis.jsx';
+import { Fragment } from 'react';
 import { SavedNote } from './Change.jsx';
 import { add, day, failed, fmt, gap, getPlan, mi, mondayOf, openDay, openWeek, plannedMiles, plannedText, primaryFamily, runs, sessionsOn, short, startChange, state, today, week, weekKey } from './store.js';
 
@@ -38,15 +40,18 @@ function Day({ date }) {
       {list.map((s, i) => {
         const fam = primaryFamily(s.planned), a = s.actual;
         return (
-          <div className="card" key={i}>
+          <Fragment key={i}>
+          <div className="card">
             <div className="label"><Icon name={FAMILY_ICON[fam] || 'steps'} size={16} />{fmt(date, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')} · {s.status === 'to do' ? 'planned' : s.status}</div>
             <div className="big">{s.planned}</div>
             {a && <div className="meta">{[a.distance_mi && a.distance_mi + ' mi', a.avg_pace_per_mile && a.avg_pace_per_mile + '/mi', a.avg_hr && a.avg_hr + ' bpm', a.duration_min && Math.round(a.duration_min) + ' min'].filter(Boolean).join(' · ')}</div>}
             {(s.flags || []).map(f => <div key={f} className="meta" style={{ color: 'var(--ink2)', marginTop: 6 }}>{f.charAt(0).toUpperCase() + f.slice(1)}</div>)}
           </div>
+          <AnalyzeLink run={a} planned={s.planned} planned_mi={s.planned_mi} date={date} />
+          </Fragment>
         );
       })}
-      {extra.map((a, i) => <div className="card" key={'x' + i}><div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />Not in the plan</div><div className="big">{a.name}</div></div>)}
+      {extra.map((a, i) => <Fragment key={'x' + i}><div className="card"><div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />Not in the plan</div><div className="big">{a.name}</div></div><AnalyzeLink run={a} date={date} /></Fragment>)}
       {!list.length && !extra.length && <div className="card"><div className="label">{fmt(date, { weekday: 'long' })}</div><div className="big">{(date >= now && plannedText(date)) || 'Rest'}</div></div>}
       {open.length > 0 && <Pill icon="move" onClick={() => startChange(open[0].planned, date)}>Move or skip {fmt(date, { weekday: 'long' })}</Pill>}
     </>

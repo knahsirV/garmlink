@@ -507,5 +507,146 @@
    "Garmin already has \"Easy <b>spin</b>\" that day."
   ],
   "token": "abc"
+ },
+ "get_activity": {
+  "feel": "normal",
+  "effort": 4,
+  "effort_label": "moderate",
+  "activityId": 1,
+  "activityName": "New York Running",
+  "summaryDTO": {
+   "distance": 5793.6,
+   "duration": 2160.0,
+   "averageHR": 150.0,
+   "maxHR": 163.0,
+   "averageSpeed": 2.68,
+   "directWorkoutFeel": 50,
+   "directWorkoutRpe": 40
+  }
+ },
+ "get_activity_splits": {
+  "activityId": 1,
+  "lapDTOs": [
+   {
+    "distance": 1609.34,
+    "duration": 612,
+    "averageSpeed": 2.63,
+    "averageHR": 144,
+    "maxHR": 150
+   },
+   {
+    "distance": 1609.34,
+    "duration": 600,
+    "averageSpeed": 2.68,
+    "averageHR": 150,
+    "maxHR": 156
+   },
+   {
+    "distance": 1609.34,
+    "duration": 594,
+    "averageSpeed": 2.71,
+    "averageHR": 154,
+    "maxHR": 160
+   },
+   {
+    "distance": 965.6,
+    "duration": 354,
+    "averageSpeed": 2.73,
+    "averageHR": 157,
+    "maxHR": 163
+   }
+  ]
+ },
+ "get_activities": [
+  {
+   "activity_id": 1,
+   "sport": "running",
+   "name": "New York Running",
+   "start": "2026-12-15T07:10:00",
+   "distance_mi": 3.6,
+   "duration_min": 36.0,
+   "avg_pace_per_mile": "10:00",
+   "avg_hr": 150
+  },
+  {
+   "activity_id": 2,
+   "sport": "running",
+   "name": "New York Running",
+   "start": "2026-12-10T07:05:00",
+   "distance_mi": 3.1,
+   "duration_min": 31.5,
+   "avg_pace_per_mile": "10:10",
+   "avg_hr": 147
+  },
+  {
+   "activity_id": 3,
+   "sport": "running",
+   "name": "New York Running",
+   "start": "2026-12-06T08:20:00",
+   "distance_mi": 4.0,
+   "duration_min": 41.0,
+   "avg_pace_per_mile": "10:15",
+   "avg_hr": 146
+  }
+ ],
+ "get_run_analyses": {
+  "analyses": [],
+  "note": "Newest first."
+ },
+ "save_run_analysis": {
+  "id": "a1b2c3",
+  "saved": true
+ },
+ "set_run_analysis_response": {
+  "id": "a1b2c3",
+  "response": "accepted"
+ },
+ "sample:analysis": {
+  "against": "Your last 3 easy runs · since Dec 6",
+  "findings": [
+   "You ran 3.6 mi against 3 planned, at 10:00/mi.",
+   "Heart rate climbed from 144 to 157 by the last lap, above the easy cap of 155.",
+   "Your watch says moderate effort for a run meant to be easy."
+  ],
+  "interpretation": "The pace was steady but the heart rate wasn't, so the last mile stopped being easy.",
+  "suggestion": "Keep Friday's run to 3 mi and walk if HR passes 155"
+ },
+ "preview_eased_run": {
+  "change": "Run: Quality 6mi on Wed Dec 16 eased to Run: Easy 5mi (eased)",
+  "was": "Run: Quality 6mi",
+  "now": "Run: Easy 5mi (eased)",
+  "distance_mi": 5.0,
+  "was_mi": 6.0,
+  "hr_cap": 150,
+  "watch": "Easy 5 mi, heart rate alert above 150",
+  "had_on_watch": "Quality Run - 6mi",
+  "plan": [
+   {
+    "date": "2026-12-16",
+    "was": "Run: Quality 6mi",
+    "now": "Run: Easy 5mi (eased)"
+   }
+  ],
+  "garmin": "\"Quality Run - 6mi\" comes off Wed Dec 16 and Easy 5 mi, heart rate alert above 150 goes on. The old workout stays saved.",
+  "log": {
+   "change": "Run: Quality 6mi on Wed Dec 16 eased to Run: Easy 5mi (eased)",
+   "reason": "Recovery said easy"
+  },
+  "warnings": [],
+  "token": "abc123"
+ },
+ "apply_eased_run": {
+  "status": "done",
+  "change": "Run: Quality 6mi on Wed Dec 16 eased to Run: Easy 5mi (eased)",
+  "now": "Run: Easy 5mi (eased)",
+  "watch": "Easy 5 mi, heart rate alert above 150",
+  "plan": [
+   {
+    "date": "2026-12-16",
+    "was": "Run: Quality 6mi",
+    "now": "Run: Easy 5mi (eased)"
+   }
+  ],
+  "garmin": "\"Quality Run - 6mi\" comes off Wed Dec 16 and Easy 5 mi, heart rate alert above 150 goes on. The old workout stays saved."
  }
 }

@@ -33,6 +33,7 @@ from .tools.profile import mcp as profile_mcp
 from .tools.insights import mcp as insights_mcp
 from .tools.coaching import mcp as coaching_tools_mcp
 from .tools.changes import mcp as changes_mcp
+from .tools.ease import mcp as ease_mcp
 from .tools.today import mcp as today_mcp
 from .tools.analyses import mcp as analyses_mcp
 from .tools.plan import has_write_token, mcp as plan_mcp
@@ -199,7 +200,9 @@ document shows the change and waits for an explicit yes first.
 **To move or skip one planned session, call `preview_session_change`.** Show what
 it returns, warnings included, and after a yes call `apply_session_change` with
 the same arguments and its `token`. It updates the plan, the log and the Garmin
-calendar together, so nothing further needs recording. Use the separate tools
+calendar together, so nothing further needs recording. To make a run easier and
+shorter on a day recovery says easy, call `preview_eased_run`, then
+`apply_eased_run` after a yes, the same way. Use the separate tools
 below only for what it cannot do, such as changing a workout's contents.
 
 **A Garmin-side change is invisible to the plan.** `schedule_workout`,
@@ -235,6 +238,7 @@ mcp.mount(insights_mcp)
 mcp.mount(coaching_tools_mcp)
 mcp.mount(today_mcp)
 mcp.mount(changes_mcp)
+mcp.mount(ease_mcp)
 # The training plan document. Not a Garmin tool — it reads and writes the
 # plan in Firestore or the plan repo, per PLAN_BACKEND — but it is what the
 # coaching prompts read their athlete context from, so it ships with them.

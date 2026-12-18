@@ -162,6 +162,11 @@ async function apply() {
     state.change = null;
     state.note = { title: 'No clear answer from Garmlink.', lines: ['The change may or may not have been saved. Check both days here and on Garmin before trying again.'] };
   }
+  refresh();
+}
+
+// After a write: everything is stale, so reload it all.
+async function refresh() {
   Object.keys(data).forEach(k => { data[k].at = 0; });
   emit(); window.scrollTo(0, 0);
   while (busy) await wait(200);
@@ -225,6 +230,23 @@ const get = k => pending[k] = pending[k] || (async () => {
     if (!k.startsWith('week:')) save(k, data[k]); else if (k === weekKey(mondayOf(today()))) save('week', { key: k, ...data[k] });
   } catch (e) { failed[k] = true; throw e; } finally { delete pending[k]; }
 })();
+
+// One call outside the cached views: a read for a sheet, or a write. Writes go
+// once; only a read is retried, and only when Garmlink says it may be.
+async function tool(name, input, { read = true } = {}) {
+  mcp = mcp || await claude.use('mcp');
+  if (!mcp) throw { code: 'none' };
+  const go = () => mcp.callTool(SERVER, name, input, { cache: false });
+  let r;
+  try { r = await go(); } catch (e) {
+    if (!read || !e.retryable) throw e;
+    await wait(e.retryAfterMs ?? 1500 + Math.random() * 1500);
+    r = await go();
+  }
+  const v = r.payload;
+  if (v && typeof v === 'object' && !Array.isArray(v) && v.error) throw { code: 'tool_error', message: v.error };
+  return v;
+}
 
 // Fetch what a view needs, redrawing as each answer lands.
 async function want(keys) {
@@ -299,4 +321,4 @@ export function boot() {
   load();
 }
 
-export { state, val, week, weekKey, failed, PROGRESS, today, add, day, mondayOf, gap, fmt, short, mi, cap, sessionsOn, plannedText, plannedMiles, runs, isoMonday, withoutSnapshot, canMove, startChange, setChange, preview, apply, load, primaryFamily };
+export { refresh, tool, explain, emit, LOST, NOT_SENT, state, val, week, weekKey, failed, PROGRESS, today, add, day, mondayOf, gap, fmt, short, mi, cap, sessionsOn, plannedText, plannedMiles, runs, isoMonday, withoutSnapshot, canMove, startChange, setChange, preview, apply, load, primaryFamily };

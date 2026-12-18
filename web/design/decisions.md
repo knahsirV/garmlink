@@ -370,3 +370,15 @@
 - Why: the design has no Plan screen, and the brief defers reading the plan document in the app; Claude answers plan questions in chat.
 - Rejected: keeping the old Plan tab in the old look, since it would be the one screen outside the design.
 - Rests on: PRODUCT.md, design/visual-training-today.html
+
+## 2026-12-17 · The analysis's suggestion is recorded, not carried out
+- Decided by: Claude, default
+- Why: Claude's suggestion is free text ("Keep Friday's run to 3 mi"), and the page can only move or skip a session, so tapping it records "accepted" and points to Move or skip or chat. "Not this time" records "dismissed", and closing without either records "ignored".
+- Rejected: turning the suggestion into a plan change in the page, which would write model output to the plan and Garmin without a preview; "Continue in chat", since a page can't open a chat carrying the run's context without putting health data in a URL.
+- Rests on: PRODUCT.md, Run analysis memory; DESIGN.md, Run analysis
+
+## 2026-12-17 · The eased run comes from a fixed server rule
+- Decided by: the athlete
+- Why: the same call always eases the same way, it can be tested, and no model text reaches the watch. The rule: an easy run at 80% of the planned distance, to the half mile and at least 1.5 mi, with a heart rate alert above the plan's easy-running cap.
+- Rejected: Claude writing the eased steps, which is faster to build but puts model output on the watch with only a preview to catch it.
+- Rests on: DESIGN.md, the Now screen's watch line; server `plan_edit.ease`

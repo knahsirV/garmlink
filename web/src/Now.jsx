@@ -1,7 +1,10 @@
+import { Fragment } from 'react';
 // Now: today's call, the session with its steps, and what to do next.
 import { Icon } from './icons.jsx';
 import { Bullets, Dot, Link, Note, Pill, SPORT_ICON, Steps } from './ui.jsx';
 import { Header } from './Header.jsx';
+import { AnalyzeLink } from './Analysis.jsx';
+import { EaseButton } from './Ease.jsx';
 import { SavedNote } from './Change.jsx';
 import { load, startChange, state, today, val } from './store.js';
 
@@ -46,12 +49,15 @@ function Done({ t }) {
       {t.done_today.map((s, i) => {
         const a = s.actual || s;
         return (
-          <div className="card" key={i}>
+          <Fragment key={i}>
+          <div className="card">
             <div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />{s.planned ? strip(s.planned) : a.name}</div>
             <div className="big">{facts(a) || a.name}</div>
             {a.feel && <div className="note" style={{ marginTop: 10 }}><Icon name="watch" size={18} /><span>On your watch: {cap(a.feel)} feel{a.effort_label ? ' · ' + cap(a.effort_label) + ' effort' : ''}</span></div>}
             <Bullets items={(s.flags || []).map(cap)} warn />
           </div>
+          <AnalyzeLink run={s.actual || s} planned={s.planned} planned_mi={s.planned_mi} date={today()} />
+          </Fragment>
         );
       })}
     </>
@@ -110,8 +116,10 @@ export default function Now() {
           </div>
           {easing && !resting && <Bullets items={r.reasons} />}
           {open.map(p => <Session key={p.session} part={p} />)}
+          {t.done_today.filter(d => (d.actual || d).sport === 'running').map((d, i) => <AnalyzeLink key={'a' + i} run={d.actual || d} planned={d.planned} planned_mi={d.planned_mi} date={today()} />)}
           {t.conflicts.map(c => <Note key={c} icon="warn" err>{c}</Note>)}
-          {!resting && !t.conflicts.length && t.garmin_calendar && t.garmin_calendar.length > 0 && <Note icon="watch">On your watch · sync, then start it there</Note>}
+          <EaseButton t={t} open={open} />
+          {!resting && !t.conflicts.length && t.garmin_calendar && t.garmin_calendar.length > 0 && !(r.recommendation === 'easy' && open.some(p => p.sport === 'running')) && <Note icon="watch">On your watch · sync, then start it there</Note>}
           {!resting && open.length > 0 && <Link icon="move" onClick={() => startChange(open[0].session, today())}>Move or skip</Link>}
         </>
       )}

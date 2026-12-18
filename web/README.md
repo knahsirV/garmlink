@@ -14,13 +14,19 @@ To publish, ask Claude to update the existing "Training today" artifact with
 `dist/training-today.html`. Keep the same artifact so its link and permissions
 stay. It declares these Garmlink tools: `get_today`, `get_plan_vs_actual`,
 `get_training_plan`, `get_session_counts`, `get_progression_check`,
-`get_recovery_trend`, `preview_session_change`, `apply_session_change`.
+`get_recovery_trend`, `preview_session_change`, `apply_session_change`,
+`get_activity`, `get_activity_splits`, `get_activities`, `get_run_analyses`,
+`save_run_analysis`, `set_run_analysis_response`, `preview_eased_run`,
+`apply_eased_run`; and `sample`, to ask Claude
+for a run analysis. Declare a new tool before publishing the code that calls it.
 
 | File | Role |
 |------|------|
 | `src/store.js` | All data, and every call to Garmlink. No markup |
 | `src/Now.jsx`, `Week.jsx`, `Stats.jsx` | One per tab |
 | `src/Change.jsx` | Move or skip as a sheet: choose, check, save |
+| `src/ease.js`, `Ease.jsx` | Keep it easy: the eased run's preview, then the plan, log and watch written once |
+| `src/analysis.js`, `Analysis.jsx` | Analyze this run: gathers the run from Garmlink, asks Claude, saves the analysis once |
 | `src/ui.jsx`, `Header.jsx` | Shared pieces: dot numerals, steps, notes, buttons, the sheet |
 | `src/icons.jsx` | Phosphor icons (bold), inlined. Add one by its Phosphor name |
 | `src/theme.css` | The whole look, from `DESIGN.md`. Fonts come from `assets/fonts/`, inlined at build |
@@ -36,7 +42,8 @@ stay. It declares these Garmlink tools: `get_today`, `get_plan_vs_actual`,
 - **The look is `DESIGN.md`, built in `src/theme.css`.** Light only. The page
   loads nothing from the network: fonts and icons are inlined, and the check
   fails on any fetch.
-- **A write is sent once.** `apply_session_change` is never retried by itself: a
-  lost answer may still have been saved.
+- **A write is sent once.** `apply_session_change`, `save_run_analysis`,
+  `set_run_analysis_response` and `apply_eased_run` are never retried by themselves: a lost answer may
+  still have been saved.
 - **No real readings here.** The repository is public, so `scripts/sample.json`
   is invented. Never replace it with answers from Garmlink.

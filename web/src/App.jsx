@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { Icon } from './icons.jsx';
 import { ChangeSheet } from './Change.jsx';
+import { AnalysisSheet } from './Analysis.jsx';
+import { EaseSheet } from './Ease.jsx';
 import Now from './Now.jsx';
 import Stats from './Stats.jsx';
 import Week from './Week.jsx';
@@ -26,6 +28,8 @@ export default function App() {
         ))}
       </nav>
       <ChangeSheet />
+      <AnalysisSheet />
+      <EaseSheet />
     </div>
   );
 }

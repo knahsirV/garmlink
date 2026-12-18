@@ -36,6 +36,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_coaching.
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_recovery.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_schedule.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_changes.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_ease.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_plan_store.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_analyses.py
 ```
@@ -112,6 +113,12 @@ checking CI + the Docker image (both 3.12).
   one transaction on Firestore). The `token` ties
   the write to the preview: if the plan or calendar moved since, it refuses. The
   order of the writes is what makes a failure recoverable, so keep it.
+- `tools/ease.py` — `preview_eased_run` and `apply_eased_run`: one run made
+  easy and shorter on a day recovery says easy, by the fixed rule in
+  `plan_edit.ease` (80% of the distance to the half mile, at least 1.5 mi, an HR
+  alert above the plan's easy cap). It saves a new Garmin workout and swaps it
+  onto the calendar; the old workout stays saved. Same token and write order as
+  `changes.py`.
 - `tools/analyses.py` — saved run analyses in Firestore (`run_analyses`):
   `save_run_analysis`, `set_run_analysis_response`, `get_run_analyses`. Only
   what nothing else can return: Claude's wording about an activity and the

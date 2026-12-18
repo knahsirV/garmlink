@@ -22,7 +22,11 @@ from .schedule import (
     read_tables,
 )
 
-__all__ = ["EditError", "add_log_row", "move", "rule_warnings", "skip"]
+__all__ = ["EditError", "add_log_row", "ease", "move", "rule_warnings", "skip"]
+
+# An eased run keeps this share of its distance, rounded to the half mile, and
+# never drops under the floor: shorter than that is a rest day, which is a skip.
+EASE_SHARE, EASE_FLOOR_MI = 0.8, 1.5
 
 
 class EditError(Exception):
@@ -179,6 +183,43 @@ def move(markdown: str, day: date, to: date, session: str = "") -> tuple[str, di
         if landed.get("distance_mi") != want:
             raise EditError("The plan could not be edited safely, so nothing was changed.")
     return new, part, sorted(days, key=lambda d: d["date"])
+
+
+def ease(markdown: str, day: date, session: str = "") -> tuple[str, dict, list[dict], dict]:
+    """One run made easy and shorter, for a day recovery says to keep it easy.
+
+    Returns the new text, the run eased, the day that changed, and the eased run:
+    its distance and the text the day now carries. The rule is fixed so the same
+    call always eases the same way: an easy run at 80% of the distance, to the
+    half mile, with nothing faster than easy left in it.
+    """
+    if not session:
+        # Only runs are eased, so a day with one run needs nothing named.
+        runs = _runs(markdown, day)
+        session = runs[0]["session"] if len(runs) == 1 else ""
+    plan, part = _pick(markdown, day, session)
+    if part["sport"] != "running":
+        raise EditError(f"Only a run is eased. {part['session']} can be moved or skipped.")
+    if part["kind"] == "race" or re.search(r"\brace\b", part["session"], re.IGNORECASE):
+        raise EditError("A race is run as planned or not at all, so it is not eased.")
+    if re.search(r"\(eased\)", part["session"], re.IGNORECASE):
+        raise EditError(f"{part['session']} is already eased.")
+    was = part.get("distance_mi")
+    if not was:
+        raise EditError(f"{part['session']} has no distance in the plan to ease from.")
+    miles = max(EASE_FLOOR_MI, round(was * EASE_SHARE * 2) / 2)
+    if miles >= was:
+        raise EditError(f"{part['session']} is already as short as an eased run gets. Skip it instead.")
+    text = f"Run: Easy {miles:g}mi (eased)"
+    pieces = [p.strip() for p in plan["session"].split("→")]
+    pieces[pieces.index(part["session"])] = text
+    day_text = " → ".join(pieces)
+    new = set_day(markdown, day, day_text)
+    landed = next((p for p in planned_session(new, day)["parts"] if p["session"] == text), None)
+    if landed is None or landed["kind"] != "easy" or landed.get("distance_mi") != miles:
+        raise EditError("The plan could not be edited safely, so nothing was changed.")
+    return new, part, [{"date": day.isoformat(), "was": plan["session"], "now": day_text}], {
+        "session": text, "distance_mi": miles, "was_mi": was}
 
 
 def _runs(markdown: str, day: date) -> list[dict]:
