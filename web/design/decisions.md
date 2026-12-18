@@ -382,3 +382,42 @@
 - Why: the same call always eases the same way, it can be tested, and no model text reaches the watch. The rule: an easy run at 80% of the planned distance, to the half mile and at least 1.5 mi, with a heart rate alert above the plan's easy-running cap.
 - Rejected: Claude writing the eased steps, which is faster to build but puts model output on the watch with only a preview to catch it.
 - Rests on: DESIGN.md, the Now screen's watch line; server `plan_edit.ease`
+
+## 2026-12-17 · Part 3 ships pain check-ins first, and the game layer after
+- Decided by: the designer
+- Why: Check-ins protect the athlete right away, and the game needs them before it can judge a foul.
+- Rejected: building both halves together; the game layer first.
+- Rests on: Designer's answer, 2026-12-17
+
+## 2026-12-17 · Following the call earns the same XP whether it says train, easy or rest
+- Decided by: the designer
+- Why: The game must never pay the athlete to override a rest or easy call. Answers the journey's open question.
+- Rejected: less XP for a rest day.
+- Rests on: Designer's answer, 2026-12-17; journey-training-today.md, Open questions
+
+## 2026-12-17 · Doing more than the call earns bonus points only when performance holds
+- Decided by: the designer ("if we overachieve without sacrificing our performance, that should be bonus points"); the XP values are left for the game layer
+- Why: Matches the pending bonus that clears when recovery and the next key session hold, and turns into a foul when they don't.
+- Rests on: Designer's answer, 2026-12-17
+
+## 2026-12-17 · The Milestones table is added to the plan with the game layer, rows shown before writing
+- Decided by: the designer
+- Why: The table changes the real plan, so it waits for the work that reads it.
+- Rests on: Designer's answer, 2026-12-17
+
+## 2026-12-17 · Pain check-ins live in Firestore behind Garmlink, and get_today folds them into the call
+- Decided by: Claude default, following the brief ("Check-ins are stored through Garmlink, not in the browser")
+- Why: The rule runs where the call is made, so the artifact and a chat see the same call. A report of 4 or more out of 10, dated yesterday or today, makes the call easy and 7 or more makes it rest; pain in the same spot two days running makes it easy at any level. The reason is listed first. A chat logs a check-in when the athlete mentions pain.
+- Rejected: working the rule out in the page, which a chat would never see; a stored "pain flag" on the plan, which would mix reports into plan text.
+- Rests on: brief-training-today-redesign.md, Proposed Scope; garmlink/server/src/garmlink/tools/checkins.py
+
+## 2026-12-17 · Seven or more out of 10 turns the call to rest, and the slider's ten phrases
+- Decided by: Claude default
+- Why: The design said a bad report turns the call "easy or rest" without a line between them. Seven, "Hurts walking around", is where running on it stops making sense. Each phrase describes what the pain stops, so the athlete sets a feeling, not a number: Barely there, Noticeable then gone, Noticeable while running, Bothers me while running, Bothers me after too, Changes how I run, Hurts walking around, Hurts at rest, Hard to walk, Can't run on it.
+- Rejected: one threshold for both; a 0 on the slider, since "None" already says no pain.
+- Rests on: decisions.md, "Pain is set on a worded slider"
+
+## 2026-12-17 · The check-in shows no XP until the game layer counts it
+- Decided by: Claude default
+- Why: The mockup's "+5 XP" and "bonus becomes a foul" lines describe a game that does not exist yet. Showing them would promise points nothing records. They return with the game layer.
+- Rests on: visual-training-today.html, Pain check-in

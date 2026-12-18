@@ -6,12 +6,35 @@ import { Header } from './Header.jsx';
 import { AnalyzeLink } from './Analysis.jsx';
 import { EaseButton } from './Ease.jsx';
 import { SavedNote } from './Change.jsx';
-import { load, startChange, state, today, val } from './store.js';
+import { logged, openCheckin } from './checkin.js';
+import { add, fmt, load, startChange, state, today, val } from './store.js';
 
 const CALL = { normal: 'As planned', easy: 'Keep it easy', rest: 'Rest', unknown: 'As planned' };
 const strip = s => String(s).replace(/^(strength|run|swim|bike|ride|mobility)\s*[:—-]\s*/i, '');
 const facts = a => [a.distance_mi && a.distance_mi + ' mi', a.avg_pace_per_mile && a.avg_pace_per_mile + '/mi', a.avg_hr && Math.round(a.avg_hr) + ' bpm', a.duration_min && Math.round(a.duration_min) + ' min'].filter(Boolean).join(' · ');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dayLabel = d => fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+const watchSaid = a => a.feel ? cap(a.feel) + ' feel' + (a.effort_label ? ' · ' + cap(a.effort_label) + ' effort' : '') : null;
+
+// After today's session: log how it felt, or say it is logged. `primary` on Done.
+function AfterCheckin({ t, primary }) {
+  if (!t.checkins) return null;
+  const last = t.done_today[t.done_today.length - 1], a = last && (last.actual || last);
+  if (!a) return null;
+  if (logged(t, today(), 'after').length) return <Note icon="check">Pain check-in logged</Note>;
+  const open = () => openCheckin({ moment: 'after', about: [dayLabel(today()), facts(a) || a.name].filter(Boolean).join(' · '), activity_id: a.activity_id || a.id, watch: watchSaid(a) });
+  return primary ? <Pill icon="check" onClick={open}>Log how it felt</Pill> : <Link icon="check" onClick={open}>Log how it felt</Link>;
+}
+
+// The morning after a session: ask again, once.
+function MorningCheckin({ t }) {
+  if (!t.checkins || !t.last_3_days || t.done_today.length) return null;
+  const y = add(today(), -1);
+  const did = [...t.last_3_days.sessions.filter(s => s.date === y && s.status === 'done').map(s => s.planned), ...t.last_3_days.unplanned.filter(u => u.date === y).map(u => u.name)];
+  if (!did.length) return null;
+  if (logged(t, today(), 'morning').length) return <Note icon="check">Morning check-in logged</Note>;
+  return <Link icon="check" onClick={() => openCheckin({ moment: 'morning', about: `This morning · after ${fmt(y, { weekday: 'long' })}'s ${strip(did[0])}` })}>Any pain from {fmt(y, { weekday: 'long' })}?</Link>;
+}
 
 // Why the call is what it is: last night's sleep and HRV against the usual.
 function Why({ r }) {
@@ -53,13 +76,14 @@ function Done({ t }) {
           <div className="card">
             <div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />{s.planned ? strip(s.planned) : a.name}</div>
             <div className="big">{facts(a) || a.name}</div>
-            {a.feel && <div className="note" style={{ marginTop: 10 }}><Icon name="watch" size={18} /><span>On your watch: {cap(a.feel)} feel{a.effort_label ? ' · ' + cap(a.effort_label) + ' effort' : ''}</span></div>}
+            {a.feel && <div className="note" style={{ marginTop: 10 }}><Icon name="watch" size={18} /><span>On your watch: {watchSaid(a)}</span></div>}
             <Bullets items={(s.flags || []).map(cap)} warn />
           </div>
           <AnalyzeLink run={s.actual || s} planned={s.planned} planned_mi={s.planned_mi} date={today()} />
           </Fragment>
         );
       })}
+      <AfterCheckin t={t} primary />
     </>
   );
 }
@@ -117,6 +141,8 @@ export default function Now() {
           {easing && !resting && <Bullets items={r.reasons} />}
           {open.map(p => <Session key={p.session} part={p} />)}
           {t.done_today.filter(d => (d.actual || d).sport === 'running').map((d, i) => <AnalyzeLink key={'a' + i} run={d.actual || d} planned={d.planned} planned_mi={d.planned_mi} date={today()} />)}
+          {t.done_today.length > 0 && <AfterCheckin t={t} />}
+          <MorningCheckin t={t} />
           {t.conflicts.map(c => <Note key={c} icon="warn" err>{c}</Note>)}
           <EaseButton t={t} open={open} />
           {!resting && !t.conflicts.length && t.garmin_calendar && t.garmin_calendar.length > 0 && !(r.recommendation === 'easy' && open.some(p => p.sport === 'running')) && <Note icon="watch">On your watch · sync, then start it there</Note>}

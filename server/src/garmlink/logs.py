@@ -193,6 +193,12 @@ _OPAQUE_ARGS: frozenset[tuple[str, str]] = frozenset({
     ("save_run_analysis", "findings"),
     ("save_run_analysis", "interpretation"),
     ("save_run_analysis", "suggestion"),
+    # Where it hurts and how much: everything in a check-in but its date and moment.
+    ("save_pain_checkin", "pain"),
+    ("save_pain_checkin", "where"),
+    ("save_pain_checkin", "side"),
+    ("save_pain_checkin", "level"),
+    ("save_pain_checkin", "note"),
 })
 
 

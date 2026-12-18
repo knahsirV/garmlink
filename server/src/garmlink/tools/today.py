@@ -27,6 +27,7 @@ from ..schedule import (
 )
 from ..sports import self_report, summarize_activity
 from .insights import recovery_for
+from .checkins import compact, pain_call, recent_checkins
 from .plan import PlanError, load_plan, planned_as_of
 
 mcp = FastMCP("today")
@@ -97,6 +98,22 @@ async def _review(
     return result
 
 
+SEVERITY = ("unknown", "normal", "easy", "rest")
+
+
+def with_pain(recovery: dict, pain: dict | None) -> dict:
+    """The recovery call, made no lighter than what the pain check-ins say."""
+    if pain is None:
+        return recovery
+    out = dict(recovery)
+    have = out.get("recommendation", "unknown")
+    if SEVERITY.index(pain["recommendation"]) > SEVERITY.index(have):
+        out["recommendation"] = pain["recommendation"]
+    kept = [r for r in out.get("reasons", []) if not r.startswith("No sustained")]
+    out["reasons"] = pain["reasons"] + kept
+    return out
+
+
 @mcp.tool()
 async def get_today(ctx: Context, date_str: str = "") -> dict:
     """
@@ -110,7 +127,10 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
 
     `conflicts` lists where the plan, the Garmin calendar and recovery disagree:
     report each one. `planned` is null when the plan does not cover the day,
-    which is not a rest day. Nothing here knows about pain or illness.
+    which is not a rest day. `checkins` are the athlete's pain check-ins from
+    the last few days; a report of 4 or more out of 10, or the same spot two
+    days running, has already turned `recovery` easy (7 or more, rest), with the
+    reason first. Nothing here knows about illness.
     Today's finished activities carry `feel`, `effort` (1-10) and `effort_label`
     when the athlete answered the watch's questions; read effort against the
     session's intent (an easy run rated hard is a fatigue signal).
@@ -123,10 +143,11 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
         return {"error": f"Could not read the plan: {exc}"}
 
     start = day - timedelta(days=3)
-    recovery, activities, calendar = await asyncio.gather(
+    recovery, activities, calendar, checkins = await asyncio.gather(
         recovery_for(client, day.isoformat()),
         _activities(client, start, day),
         client.call("get_scheduled_workouts", day.year, day.month, ttl=ACTIVITY_TTL),
+        recent_checkins(day),
         return_exceptions=True,
     )
     failed = [
@@ -142,6 +163,11 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
     tomorrow = planned_session(markdown, day + timedelta(days=1))
     if isinstance(recovery, BaseException):
         recovery = {"recommendation": "unknown"}
+    if isinstance(checkins, BaseException):
+        failed.append("checkins")
+        checkins = None
+    else:
+        recovery = with_pain(recovery, pain_call(checkins, day))
     on_calendar = (
         None if isinstance(calendar, BaseException) else calendar_sessions(calendar, day)
     )
@@ -178,6 +204,7 @@ async def get_today(ctx: Context, date_str: str = "") -> dict:
                   "hrv", "readiness_this_morning")
         if k in recovery
     }
+    out["checkins"] = None if checkins is None else [compact(c) for c in checkins]
     out["garmin_calendar"] = (
         None if on_calendar is None else [c["title"] for c in on_calendar]
     )

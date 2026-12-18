@@ -26,6 +26,7 @@ from fastmcp import Client  # noqa: E402
 import garmlink.deps as deps  # noqa: E402
 import garmlink.tools.plan as plan_tool  # noqa: E402
 import garmlink.tools.today as today_tool  # noqa: E402
+import garmlink.tools.checkins as checkins_tool  # noqa: E402
 from garmlink.schedule import (  # noqa: E402
     block_info,
     calendar_sessions,
@@ -306,8 +307,14 @@ class _Garmin:
         pass
 
 
-def _call(tool, args, history=True):
+def _call(tool, args, history=True, checkins=None):
     import garmlink.server as server
+
+    # Never the live collection: an in-memory store, holding only what a test gives.
+    store = checkins_tool.MemoryCheckinStore()
+    for i, record in enumerate(checkins or []):
+        store.docs[f"c{i}"] = {"created": f"2027-01-0{i}T00:00:00+00:00", **record}
+    checkins_tool.set_checkin_store(store)
 
     originals = server.GarminClient, plan_tool.httpx.AsyncClient, today_tool._today
     today_tool._today = lambda: date(2027, 1, 5)

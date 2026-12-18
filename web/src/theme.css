@@ -244,3 +244,5 @@ ol.steps,ol.road{list-style:none}
 .chip{position:relative}
 .tile .ch{min-height:15px}
 .dot.call{white-space:nowrap}
+/* pain check-in note */
+.notefield{width:100%;min-height:88px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.55);padding:12px 16px;font:inherit;font-size:15px;color:var(--ink);resize:vertical}

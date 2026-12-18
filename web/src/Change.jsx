@@ -68,7 +68,7 @@ export function SavedNote() {
     <div className="foul" role="status">
       <div className="t"><span className={n.lines.length ? 'live' : 'done-dot'} />{n.title}
         <button type="button" className="close" aria-label="Dismiss" onClick={() => set({ note: null })}><Icon name="x" size={16} /></button></div>
-      {n.lines.length ? <Bullets items={n.lines} /> : <Bullets items={['The plan and its log are updated, and Garmin with them if the workout was there']} />}
+      {n.lines.length ? <Bullets items={n.lines} /> : n.plain ? null : <Bullets items={['The plan and its log are updated, and Garmin with them if the workout was there']} />}
     </div>
   );
 }

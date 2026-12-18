@@ -123,6 +123,7 @@
     "reading": "wake-up"
    }
   },
+  "checkins": [],
   "garmin_calendar": [
    "Posterior Chain Strength"
   ],
@@ -648,5 +649,9 @@
    }
   ],
   "garmin": "\"Quality Run - 6mi\" comes off Wed Dec 16 and Easy 5 mi, heart rate alert above 150 goes on. The old workout stays saved."
+ },
+ "save_pain_checkin": {
+  "id": "0f3a",
+  "saved": "2026-12-16T18:31:00+00:00"
  }
 }

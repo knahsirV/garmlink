@@ -11,6 +11,7 @@ const html = fs.readFileSync(path.join(root, 'dist/training-today.html'), 'utf8'
 const tab = n => `[role=tab]:has-text("${n}")`;
 const analyze = [tab('Week'), '.cal button:nth-of-type(2)', 'text="Analyze this run"'];
 const ease = ['text="Put 5 mi easy on my watch"'], put = [...ease, 'text="Put it on my watch"'];
+const morning = ['text="Any pain from Tuesday?"'], hurt = [...morning, '.sheet button:has-text("Yes")', '.sheet button:has-text("Knee")', '.sheet button:has-text("Left")', '.sheet .slider .track'];
 const look = ['button.link:has-text("Move or skip")', '.sheet button:has-text("Thu 17")', 'text="Show me the changes"'], move = [...look, 'text="Move it"'];
 // name, width, colours, how Garmlink behaves, taps, text that must show
 const CASES = [
@@ -28,6 +29,10 @@ const CASES = [
   ['easy', 390, 'light', 'easy', [], 'Your watch still has Quality Run - 6mi'], ['ease-preview', 390, 'light', 'easy', ease, 'Quality Run - 6mi', 0],
   ['eased', 390, 'light', 'easy', put, 'is on your watch', 1], ['ease-refused', 390, 'light', 'easy_refuse', put, "Didn't reach your watch", 1],
   ['ease-lost', 390, 'light', 'easy_lost', put, 'may or may not be on your watch', 1],
+  ['checkin', 390, 'light', 'ok', hurt, 'Changes how I run', 0], ['checkin-logged', 390, 'light', 'ok', [...hurt, 'text="Log it"'], "Today's call turns easy", 1],
+  ['checkin-none', 390, 'light', 'ok', [...morning, '.sheet button:has-text("None")', 'text="Log it"'], 'Check-in logged', 1],
+  ['checkin-refused', 390, 'light', 'checkin_refuse', [...morning, '.sheet button:has-text("None")', 'text="Log it"'], 'Nothing was saved', 1],
+  ['done', 390, 'light', 'done', [], 'Log how it felt', 0],
   ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0]
 ];
 
@@ -51,6 +56,13 @@ const CASES = [
         if (tool === 'get_today' && mode.startsWith('easy')) return { ...data.get_today, recovery: { ...data.get_today.recovery, recommendation: 'easy', reasons: ['Last night was 5.1h of sleep.'] },
           planned: { session: 'Run: Quality 6mi', parts: [{ session: 'Run: Quality 6mi', sport: 'running', kind: 'quality', distance_mi: 6 }] },
           garmin_calendar: ['Quality Run - 6mi'], conflicts: ['Recovery says easy; the plan has Run: Quality 6mi.'] };
+        if (tool === 'save_pain_checkin') {
+          window.writes++;
+          if (mode === 'checkin_refuse') return { error: 'Could not save the check-in: ServiceUnavailable. Nothing was saved.' };
+          return { ...data[tool], ...(input.pain && input.level >= 4 ? { next_call: input.level >= 7 ? 'rest' : 'easy' } : {}) };
+        }
+        if (tool === 'get_today' && mode === 'done') return { ...data.get_today, done_today: [{ planned: data.get_today.planned.session, status: 'done',
+          actual: { activity_id: 7, sport: 'strength', name: 'Posterior Chain Strength', duration_min: 58, avg_hr: 104, feel: 'normal', effort_label: 'moderate' } }] };
         if (tool === 'apply_eased_run') {
           window.writes++;
           if (mode === 'easy_refuse') return { error: 'Garmin did not save the eased workout (RuntimeError). Nothing was changed.' };

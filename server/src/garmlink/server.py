@@ -36,6 +36,7 @@ from .tools.changes import mcp as changes_mcp
 from .tools.ease import mcp as ease_mcp
 from .tools.today import mcp as today_mcp
 from .tools.analyses import mcp as analyses_mcp
+from .tools.checkins import mcp as checkins_mcp
 from .tools.plan import has_write_token, mcp as plan_mcp
 from .prompts import mcp as coaching_mcp
 
@@ -181,6 +182,12 @@ before progressing anything, `get_recovery_trend`. Sleep outranks training load
 here: under 7 hours a night carries roughly 51% higher injury risk in endurance
 athletes, a larger and better-evidenced effect than any acute:chronic ratio.
 
+**Pain is not in Garmin's data.** When the athlete mentions pain or a niggle,
+ask where, which side and how bad (1 barely there, 10 can't run on it), then log
+it with `save_pain_checkin`. `get_today` reads recent check-ins into the call: 4
+or more, or the same spot two days running, makes it easy, and 7 or more makes
+it rest. Read `get_pain_checkins` before judging soreness or progressing.
+
 **Garmin does not go back forever.** It holds nothing from before the device was
 first used, and answers a longer lookback with less data rather than an error, so
 a rate computed over a window that reaches too far back is confidently wrong and
@@ -246,6 +253,8 @@ mcp.mount(plan_mcp)
 # Saved run analyses: Claude's wording about an activity and the athlete's
 # response, the one part of an analysis Garmin and the plan cannot return.
 mcp.mount(analyses_mcp)
+# Pain check-ins: the one record of how the body feels. get_today reads them.
+mcp.mount(checkins_mcp)
 
 # Coaching workflows, exposed as MCP prompts rather than tools.
 mcp.mount(coaching_mcp)

@@ -39,6 +39,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_changes.p
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_ease.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_plan_store.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_analyses.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_checkins.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -124,6 +125,12 @@ checking CI + the Docker image (both 3.12).
   what nothing else can return: Claude's wording about an activity and the
   athlete's response to its suggestion. Separate from the plan and its log. The
   wording is health data, so its arguments are opaque in the log.
+- `tools/checkins.py` — pain check-ins in Firestore (`pain_checkins`):
+  `save_pain_checkin`, `get_pain_checkins`, and `pain_call`, the pure rule
+  `get_today` folds into the call (4 or more out of 10 yesterday or today, or
+  the same spot two days running, makes it easy; 7 or more, rest). Pain is in no
+  Garmin reading, so this is its only record. Every argument but the date and
+  moment is opaque in the log.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector
   users; Garmin token storage (Firestore in prod, file locally).
 

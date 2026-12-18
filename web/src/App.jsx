@@ -3,6 +3,7 @@ import { Icon } from './icons.jsx';
 import { ChangeSheet } from './Change.jsx';
 import { AnalysisSheet } from './Analysis.jsx';
 import { EaseSheet } from './Ease.jsx';
+import { CheckinSheet } from './Checkin.jsx';
 import Now from './Now.jsx';
 import Stats from './Stats.jsx';
 import Week from './Week.jsx';
@@ -30,6 +31,7 @@ export default function App() {
       <ChangeSheet />
       <AnalysisSheet />
       <EaseSheet />
+      <CheckinSheet />
     </div>
   );
 }
