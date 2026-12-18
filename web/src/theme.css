@@ -316,6 +316,11 @@ button,label.chip{touch-action:manipulation}
 /* Swiping between tabs (swipe.js): the page moves sideways over a sky that
    stays put, and the next tab rides in beside it, drawn from its top. */
 .app{overflow-x:clip}
-.pager{touch-action:pan-y pinch-zoom}
+.app:not(.desk){touch-action:pan-y pinch-zoom}
 .peek{position:fixed;top:0;left:0;width:100%;height:100dvh;overflow:hidden;pointer-events:none;z-index:2}
 .ind-drag .ind{transition:none!important}
+.ind-drag [role=tab]{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+/* The phone's header, drawn once above the pages so a swipe leaves it still.
+   The page under it keeps the usual 16px block gap. */
+.shellhdr{max-width:480px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px 0}
+.app:not(.desk) .scroll{padding-top:16px;min-height:0}

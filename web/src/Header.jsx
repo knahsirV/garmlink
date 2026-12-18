@@ -1,15 +1,8 @@
 // The line at the top of every screen: the live dot, the date and when the data
-// last arrived. Tapping it reloads.
+// last arrived. Tapping it reloads. App draws it once, above the tabs' pages, so
+// it stays put while they swipe; the laptop puts it in its top bar.
 import { load, state, today, updatedAt, fmt } from './store.js';
 import { LevelPill } from './Game.jsx';
-import { useDesk } from './desk.js';
-
-export function Header() {
-  // On the laptop the top bar carries the date and level once for both columns.
-  if (useDesk()) return null;
-  return <When />;
-}
-
 // When the shown data last arrived from Garmlink: a time if it was today, the
 // date before that, so an old reading is never mistaken for a fresh one.
 function updated() {

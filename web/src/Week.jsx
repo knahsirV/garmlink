@@ -1,7 +1,6 @@
 // Week: what is still planned, the seven days, and the chosen day.
 import { Icon } from './icons.jsx';
 import { DotBar, Dot, Pill, SPORT_ICON } from './ui.jsx';
-import { Header } from './Header.jsx';
 import { AnalyzeLink } from './Analysis.jsx';
 import { Fragment } from 'react';
 import { SavedNote } from './Change.jsx';
@@ -79,7 +78,6 @@ export default function Week() {
 
   return (
     <div className="scroll">
-      <Header />
       {!desk && <SavedNote />}
       <div className="weekhdr">
         <button type="button" className="chev" aria-label="Previous week" onClick={() => openWeek(add(monday, -7))}><Icon name="back" size={16} /></button>

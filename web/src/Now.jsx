@@ -2,7 +2,6 @@ import { Fragment } from 'react';
 // Now: today's call, the session with its steps, and what to do next.
 import { Icon } from './icons.jsx';
 import { Bullets, Dot, Link, Note, Pill, SPORT_ICON, Steps } from './ui.jsx';
-import { Header } from './Header.jsx';
 import { AnalyzeLink } from './Analysis.jsx';
 import { EaseButton } from './Ease.jsx';
 import { SavedNote } from './Change.jsx';
@@ -118,7 +117,7 @@ function NoData() {
 
 export default function Now() {
   const t = val('today'), live = t && t.date === today();
-  if (!live) return <div className="scroll"><Header />{state.msg && !state.busy ? <NoData /> : <Loading />}</div>;
+  if (!live) return <div className="scroll">{state.msg && !state.busy ? <NoData /> : <Loading />}</div>;
 
   const parts = (t.planned && t.planned.parts) || [], r = t.recovery || {};
   const done = t.done_today && t.done_today.length > 0 && parts.every(p => t.done_today.some(d => d.planned === p.session));
@@ -129,7 +128,6 @@ export default function Now() {
 
   return (
     <div className="scroll">
-      <Header />
       <SavedNote />
       <GameUpdate />
       {state.msg && <Note icon="warn" err>{state.msg}</Note>}

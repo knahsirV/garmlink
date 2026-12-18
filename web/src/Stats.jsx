@@ -4,7 +4,6 @@ import { Fragment } from 'react';
 import { findTable, tableRows } from '../plan-lib/plan.js';
 import { tableHeaders } from '../plan-lib/markdown.js';
 import { Dot } from './ui.jsx';
-import { Header } from './Header.jsx';
 import { Dropped, LevelRing, Milestones, game } from './Game.jsx';
 import { PROGRESS, failed, fmt, gap, getPlan, mi, today, val } from './store.js';
 
@@ -128,7 +127,6 @@ export default function Stats() {
   const v = val('volume'), f = val('fitness'), c = f && f.capability, missing = PROGRESS.filter(k => !val(k));
   return (
     <div className="scroll">
-      <Header />
       <LevelRing />
       <div className="tiles">
         {v && <Miles v={v} />}
