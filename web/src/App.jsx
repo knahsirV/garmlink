@@ -10,6 +10,7 @@ import Week from './Week.jsx';
 import { LevelPill } from './Game.jsx';
 import { When } from './Header.jsx';
 import { Desk, useWide } from './desk.js';
+import { useIndicator } from './ui.jsx';
 import { getPlan, mondayOf, set, show, snapshot, state, subscribe, today } from './store.js';
 
 const VIEWS = { Now: [Now, 'now'], Week: [Week, 'week'], Stats: [Stats, 'stats'] };
@@ -23,6 +24,7 @@ export default function App() {
   };
   // Until the plan arrives only Now can draw: its loading and failure states.
   const Shown = getPlan() ? View : Now, wide = useWide();
+  const tabs = useIndicator(wide + tab);
   const sheets = <><ChangeSheet /><AnalysisSheet /><EaseSheet /><CheckinSheet /></>;
   if (wide) {
     // The laptop: one bar on top, Now and Week side by side, Stats across the width.
@@ -34,7 +36,8 @@ export default function App() {
           <div className="wrap">
             <header className="bar">
               <span className="brand">Training today</span>
-              <nav className="tabs" role="tablist" aria-label="Views">
+              <nav className="tabs" role="tablist" aria-label="Views" ref={tabs}>
+                <span className="ind" aria-hidden="true" />
                 {DESK_TABS.map(([k, name, icon]) => (
                   <button key={k} type="button" role="tab" aria-selected={k === plan} aria-controls="panel" onClick={() => go(k === 'Plan' ? 'Now' : k)}><Icon name={icon} size={18} />{name}</button>
                 ))}
@@ -55,7 +58,8 @@ export default function App() {
   return (
     <div className="app">
       <main id="panel" role="tabpanel" aria-label={tab}><Shown /></main>
-      <nav className="tabs" role="tablist" aria-label="Views">
+      <nav className="tabs" role="tablist" aria-label="Views" ref={tabs}>
+        <span className="ind" aria-hidden="true" />
         {Object.entries(VIEWS).map(([k, [, icon]]) => (
           <button key={k} type="button" role="tab" aria-selected={k === tab} aria-controls="panel" onClick={() => go(k)}><Icon name={icon} size={18} />{k}</button>
         ))}

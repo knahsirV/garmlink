@@ -95,6 +95,7 @@ const CASES = [
       if (name === 'no-sample' && await page.$('text="Analyze this run"')) wrong.push('offers an analysis without Claude');
       if (writes !== (wantWrites ?? (taps === move ? 1 : 0))) wrong.push(writes + ' writes');
     } catch (e) { wrong.push(e.message.split('\n')[0]); }
+    await page.waitForFunction(() => !document.querySelector('[data-moving]'), null, { timeout: 3000 }).catch(() => wrong.push('a sheet never came to rest'));
     await page.screenshot({ path: path.join(shots, name + '.png'), fullPage: true });
     console.log(wrong.length ? 'FAIL' : 'ok  ', name, wrong.join('; ')); bad += wrong.length;
     await context.close();

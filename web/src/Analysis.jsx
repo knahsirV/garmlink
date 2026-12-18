@@ -1,6 +1,6 @@
 // The "This run" sheet: Planned, Did and Felt from Garmlink, then Claude's read.
 import { Icon } from './icons.jsx';
-import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
+import { Bullets, Link, Note, Pill, Sheet, useLinger } from './ui.jsx';
 import { ask, closeAnalysis, did, felt, openAnalysis, respond, runLabel } from './analysis.js';
 import { state } from './store.js';
 
@@ -11,12 +11,12 @@ export function AnalyzeLink({ run, planned, planned_mi, date }) {
 }
 
 export function AnalysisSheet() {
-  const a = state.analysis;
+  const [a, open, gone] = useLinger(state.analysis);
   if (!a) return null;
   const r = a.result, rows = [['Planned', a.planned ? a.planned + (a.planned_mi && !/\dmi|\d mi/.test(a.planned) ? ' · ' + a.planned_mi + ' mi' : '') : 'Not in the plan'], ['Did', did(a.run)], ['Felt', felt(a.run) || (a.step === 'reading' ? '…' : 'No answer on the watch')]];
   if (r && r.against) rows.push(['Against', r.against]);
   return (
-    <Sheet label="This run" onClose={closeAnalysis}>
+    <Sheet label="This run" open={open} onGone={gone} onClose={closeAnalysis}>
       <div className="topbar">
         <span className="sh-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="inspect" size={20} />This run</span>
         <button type="button" className="close" aria-label="Close" onClick={closeAnalysis}><Icon name="x" size={16} /></button>

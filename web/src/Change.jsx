@@ -1,6 +1,6 @@
 // Move or skip one session: choose, check what changes, then save once.
 import { Icon } from './icons.jsx';
-import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
+import { Bullets, Link, Note, Pill, Sheet, useIndicator, useLinger } from './ui.jsx';
 import { add, apply, canMove, day, fmt, mondayOf, preview, set, setChange, short, state, today } from './store.js';
 
 const REASONS = ['Travel', 'Tired', 'Sore', 'Busy', 'Weather', 'Other'];
@@ -10,11 +10,13 @@ function Choose({ c }) {
   const working = c.step === 'reading', moving = c.action === 'move', monday = mondayOf(c.date);
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(monday, i)).filter(d => d >= today() && d !== c.date);
   const other = c.to && !days.includes(c.to);
+  const seg = useIndicator(c.action);
   return (
     <>
       <div><div className="label">{dayLabel(c.date)}</div><div className="sh-title" style={{ marginTop: 4 }}>{c.session}</div></div>
       {canMove(c.date) && (
-        <div className="seg" role="group" aria-label="Move or skip">
+        <div className="seg" role="group" aria-label="Move or skip" ref={seg}>
+          <span className="ind" aria-hidden="true" />
           {['move', 'skip'].map(a => <button key={a} type="button" aria-pressed={c.action === a} disabled={working} onClick={() => setChange({ action: a, to: null, error: null })}>{a === 'move' ? 'Move' : 'Skip'}</button>)}
         </div>
       )}
@@ -54,10 +56,10 @@ function Check({ c }) {
 }
 
 export function ChangeSheet() {
-  const c = state.change;
+  const [c, open, gone] = useLinger(state.change);
   if (!c) return null;
   const close = () => { if (c.step !== 'writing') setChange(null); };
-  return <Sheet label="Move or skip" onClose={close}>{c.step === 'review' || c.step === 'writing' ? <Check c={c} /> : <Choose c={c} />}</Sheet>;
+  return <Sheet label="Move or skip" open={open} onGone={gone} onClose={close}>{c.step === 'review' || c.step === 'writing' ? <Check c={c} /> : <Choose c={c} />}</Sheet>;
 }
 
 // After a save: what happened, and anything left to do by hand.

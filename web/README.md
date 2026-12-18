@@ -30,7 +30,8 @@ for a run analysis. Declare a new tool before publishing the code that calls it.
 | `src/Game.jsx` | The game: the level pill in every header, one unseen update at a time on Now (seen ones are remembered on this device), the level ring and this week's XP by source on Stats, and milestones under each roadmap phase. `get_game` works it all out; the store asks again until it has caught up on the history |
 | `src/checkin.js`, `Checkin.jsx` | Pain check-ins after a session and the next morning: any pain, where, which side, and how bad in words, saved once. `get_today` returns the recent ones and has already turned the call easy for a bad report |
 | `src/analysis.js`, `Analysis.jsx` | Analyze this run: gathers the run from Garmlink, asks Claude, saves the analysis once |
-| `src/ui.jsx`, `Header.jsx` | Shared pieces: dot numerals, steps, notes, buttons, the sheet |
+| `src/ui.jsx`, `Header.jsx` | Shared pieces: dot numerals, steps, notes, buttons, the sheet, the sliding tab indicator |
+| `src/spring.js` | The one spring (damping ratio + response, Apple's terms), flick projection and rubber-banding. Sheets move only through it |
 | `src/icons.jsx` | Phosphor icons (bold), inlined. Add one by its Phosphor name |
 | `src/theme.css` | The whole look, from `DESIGN.md`. Fonts come from `assets/fonts/`, inlined at build |
 | `design/` | The visual design (`visual-training-today.html`) and its decision log |

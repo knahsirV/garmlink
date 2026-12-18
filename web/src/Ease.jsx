@@ -1,7 +1,7 @@
 // The watch half of "Keep it easy": a button on Now, and the sheet that checks
 // what changes before the easier run goes on the watch.
 import { Icon } from './icons.jsx';
-import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
+import { Bullets, Link, Note, Pill, Sheet, useLinger } from './ui.jsx';
 import { closeEase, easedMiles, look, openEase, put } from './ease.js';
 import { state } from './store.js';
 
@@ -23,11 +23,11 @@ export function EaseButton({ t, open }) {
 }
 
 export function EaseSheet() {
-  const e = state.ease;
+  const [e, open, gone] = useLinger(state.ease);
   if (!e) return null;
   const v = e.view, working = e.step === 'writing';
   return (
-    <Sheet label="Ease today's run" onClose={closeEase}>
+    <Sheet label="Ease today's run" open={open} onGone={gone} onClose={closeEase}>
       <div className="label"><Icon name="watch" size={16} />Garmin calendar · today</div>
       {e.step === 'reading' && (
         <div role="status">

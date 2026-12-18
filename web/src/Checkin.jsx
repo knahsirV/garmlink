@@ -1,7 +1,7 @@
 // The pain check-in sheet: any pain, where, which side, and how bad in words.
 import { useRef } from 'react';
 import { Icon } from './icons.jsx';
-import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
+import { Bullets, Link, Note, Pill, Sheet, useLinger } from './ui.jsx';
 import { PAIN_EASY, PAIN_REST, PLACES, SIDES, WORDS, change, closeCheckin, logIt, ready, sameSpot } from './checkin.js';
 import { state, val } from './store.js';
 import { checkinXp, pendingToday } from './Game.jsx';
@@ -9,8 +9,10 @@ import { checkinXp, pendingToday } from './Game.jsx';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // A row of ten dots under a phrase. Drag or tap along it, or use the arrow keys.
-function HowBad({ level, disabled, onSet }) {
+function HowBad({ level, disabled, onSet: set }) {
   const track = useRef(null);
+  // Each detent gets a tick where the device can give one, on the same frame the thumb moves.
+  const onSet = n => { if (n === level) return; try { navigator.vibrate && navigator.vibrate(4); } catch (e) {} set(n); };
   const at = e => {
     const r = track.current.getBoundingClientRect(), f = (e.clientX - r.left - 14) / Math.max(1, r.width - 28);
     onSet(Math.min(10, Math.max(1, Math.round(f * 9) + 1)));
@@ -51,11 +53,11 @@ function HeadsUp({ c }) {
 }
 
 export function CheckinSheet() {
-  const c = state.checkin;
+  const [c, open, gone] = useLinger(state.checkin);
   if (!c) return null;
   const working = c.step === 'writing';
   return (
-    <Sheet label="Pain check-in" onClose={closeCheckin}>
+    <Sheet label="Pain check-in" open={open} onGone={gone} onClose={closeCheckin}>
       <div><div className="label">{c.about}</div><div className="sh-title" style={{ marginTop: 4 }}>{c.moment === 'morning' ? 'How it feels this morning' : 'How it felt'}</div></div>
       {c.watch && <Note icon="watch">On your watch: {c.watch}</Note>}
       <div className="field"><span className="label">Any pain?</span>
