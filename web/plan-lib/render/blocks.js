@@ -2,8 +2,8 @@
 // document MEANS, this one decides what it LOOKS like, and they share the
 // tokens rather than one reading the other's output. That is what removes the
 // old ordering constraint — nothing here mutates anything the Now panel needs.
-import { cellText, tableHeaders } from '../markdown.js';
-import { tableShape } from '../plan.js';
+import { cellText, tableHeaders } from '../markdown.ts';
+import { tableShape } from '../plan.ts';
 import { el, inlineToNodes, inlineInto } from './dom.js';
 
 // Markdown gives every table the same grid, but half of these aren't tabular: a

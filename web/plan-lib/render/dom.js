@@ -1,5 +1,5 @@
 // The two primitives every renderer here is built from.
-import { plainText } from '../markdown.js';
+import { plainText } from '../markdown.ts';
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);

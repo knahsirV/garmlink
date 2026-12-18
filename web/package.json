@@ -3,23 +3,17 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build": "rm -rf dist && parcel build index.html --dist-dir dist --no-source-maps && node scripts/pack.mjs",
+    "build": "rm -rf dist && vite build && node scripts/pack.mjs",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "check": "node scripts/check.cjs"
   },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
   "devDependencies": {
-    "@parcel/config-default": "^2.16.4",
-    "@parcel/optimizer-data-url": "2.16.4",
-    "@parcel/transformer-inline-string": "2.16.4",
-    "parcel": "^2.16.4"
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
   },
-  "pnpm": {
-    "overrides": {
-      "@lezer/lr": "1.4.2",
-      "@lezer/common": "1.2.3"
-    }
-  }
+  "type": "module"
 }

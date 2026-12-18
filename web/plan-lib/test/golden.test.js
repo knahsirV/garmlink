@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { installDOM } from './dom-shim.js';
 
 installDOM();
-const { tokenize } = await import('../markdown.js');
+const { tokenize } = await import('../markdown.ts');
 const { renderHTML } = await import('./render-html.js');
 
 const root = new URL('..', import.meta.url).pathname;

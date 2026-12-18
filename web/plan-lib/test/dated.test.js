@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { installDOM, serialize } from './dom-shim.js';
 
 installDOM();
-const { tokenize } = await import('../markdown.js');
-const plan = await import('../plan.js');
+const { tokenize } = await import('../markdown.ts');
+const plan = await import('../plan.ts');
 const { buildNowPanel } = await import('../render/now.js');
 
 const doc = tokenize(`# Plan
