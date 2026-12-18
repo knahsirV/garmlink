@@ -405,8 +405,62 @@ export function details(planned: string, date: string): Detail[] {
   });
 }
 
+/* ---- Kept across a republish ---- */
+
+// claude.ai reloads an open page when a new version is published; claude.hot
+// carries this across it. Only resting steps travel: a sheet caught mid-read or
+// mid-write comes back at the step before, or closed, and nothing resumes a
+// write. A write whose answer the reload cut off may or may not have saved, so
+// its sheet closes with a note that says so.
+interface Kept {
+  tab: Tab; day: string; week: string; picked?: boolean;
+  change: Change | null; checkin: CheckinForm | null; ease: Ease | null; analysis: Analysis | null; note: SavedNote | null;
+}
+
+const UNSURE = (what: string): SavedNote => ({ title: 'No clear answer from Garmlink.', lines: [what] });
+const UNSAVED: Record<'change' | 'checkin' | 'ease', SavedNote> = {
+  change: UNSURE('The page reloaded while saving, so the change may or may not have been saved. Check both days here and on Garmin before trying again.'),
+  checkin: UNSURE('The page reloaded while saving, so the check-in may or may not be saved. Look for it here before logging it again.'),
+  ease: UNSURE('The page reloaded while saving, so the easier run may or may not be on your watch. Check today here and on Garmin before trying again.')
+};
+
+function plainState(): Kept {
+  const s = $state.snapshot(state), c = s.change, k = s.checkin, e = s.ease, a = s.analysis;
+  return {
+    tab: s.tab, day: s.day, week: s.week, picked: s.picked, note: s.note,
+    // A read in flight goes back to the choice it started from.
+    change: c && (c.step === 'ask' || c.step === 'review' ? c : c.step === 'reading' ? { ...c, step: 'ask' } : { ...c, step: 'writing' }),
+    checkin: k && (k.step === 'ask' ? k : { ...k, step: 'writing' }),
+    ease: e && (e.step === 'review' || e.step === 'writing' ? e : null),
+    analysis: a && a.step === 'shown' ? a : null
+  };
+}
+
+const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function restore(k: Partial<Kept>) {
+  if (!k || typeof k !== 'object') return;
+  if (k.tab === 'Now' || k.tab === 'Week' || k.tab === 'Stats') state.tab = k.tab;
+  if (isDate(k.day)) state.day = k.day;
+  if (isDate(k.week)) state.week = k.week;
+  if (k.picked) state.picked = true;
+  if (k.note) state.note = k.note;
+  // Never resume a write: one caught in flight closes its sheet with a note.
+  const unsent = (name: 'change' | 'checkin' | 'ease', step: string) => { if (step !== 'writing') return false; state.note = UNSAVED[name]; return true; };
+  if (k.change && !unsent('change', k.change.step)) state.change = { ...k.change, step: k.change.step === 'review' && k.change.view ? 'review' : 'ask' };
+  if (k.checkin && !unsent('checkin', k.checkin.step)) state.checkin = { ...k.checkin, step: 'ask' };
+  if (k.ease && !unsent('ease', k.ease.step) && k.ease.view) state.ease = { ...k.ease, step: 'review' };
+  if (k.analysis && k.analysis.step === 'shown' && k.analysis.result) state.analysis = k.analysis;
+}
+
 let seen = today();
 export function boot() {
+  const hot = window.claude?.hot as ClaudeHot<Kept> | undefined;
+  hot?.snapshot(plainState);
+  if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+
+function start(back: Partial<Kept>) {
+  try { restore(back); } catch (e) { /* a version that kept something else: start fresh */ }
   (Object.keys(CALLS) as ReadKey[]).forEach(k => { const v = read<Entry>(k); if (v && v.value) data[k] = v; });
   const kept = read<Entry & { key: string }>('week'); if (kept && kept.key && kept.value) data[kept.key] = { value: kept.value, at: kept.at };
   try { emit(); } catch (e) { Object.keys(data).forEach(k => delete data[k]); plan = null; }

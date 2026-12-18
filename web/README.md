@@ -55,5 +55,10 @@ for a run analysis. Declare a new tool before publishing the code that calls it.
 - **A write is sent once.** `apply_session_change`, `save_run_analysis`,
   `set_run_analysis_response`, `apply_eased_run` and `save_pain_checkin` are never retried by themselves: a lost answer may
   still have been saved.
+- **A republish keeps what was open.** claude.ai reloads an open page when a new
+  version is published; `boot()` in `src/store.svelte.ts` hands the tab, day, week
+  and any open sheet to `claude.hot` and takes them back on the next load. Only a
+  sheet at rest travels: one caught mid-read comes back a step earlier or closed,
+  and one caught mid-write closes with a note that it may or may not have saved.
 - **No real readings here.** The repository is public, so `scripts/sample.json`
   is invented. Never replace it with answers from Garmlink.

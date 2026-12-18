@@ -12,6 +12,7 @@ const tab = n => `[role=tab]:has-text("${n}")`;
 const analyze = [tab('Week'), '.cal button:nth-of-type(2)', 'text="Analyze this run"'];
 const ease = ['text="Put 5 mi easy on my watch"'], put = [...ease, 'text="Put it on my watch"'];
 const morning = ['text="Any pain from Tuesday?"'], hurt = [...morning, '.sheet button:has-text("Yes")', '.sheet button:has-text("Knee")', '.sheet button:has-text("Left")', '.sheet .slider .track'];
+const hotMove = { session: 'Hill repeats 5mi', date: '2026-12-18', action: 'move', reason: '', to: '2026-12-19' };
 const look = ['button.link:has-text("Move or skip")', '.sheet button:has-text("Thu 17")', 'text="Show me the changes"'], move = [...look, 'text="Move it"'];
 // name, width, colours, how Garmlink behaves, taps, text that must show
 const CASES = [
@@ -39,12 +40,16 @@ const CASES = [
   ['foul', 390, 'light', 'foul', [], 'bonus void', 0],
   // Swipe sideways twice: Now to Week to Stats.
   ['swipe', 390, 'light', 'ok', ['swipe-left', 'swipe-left'], 'Road to the Ironman', 0],
-  ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0]
+  ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0],
+  // Republished with a sheet open: claude.hot hands back what was showing, and a write cut off mid-flight is never sent again.
+  ['hot-move', 390, 'light', 'ok', [], 'Hill repeats 5mi', 0, { change: { ...hotMove, step: 'ask' } }],
+  ['hot-move-ready', 390, 'light', 'ok', [], 'Hill repeats 5mi', 0, { change: { ...hotMove, step: 'reading' } }, true],
+  ['hot-writing', 390, 'light', 'ok', [], 'page reloaded while saving', 0, { change: { ...hotMove, step: 'writing' } }]
 ];
 
 (async () => {
   const browser = await chromium.launch(); let bad = 0;
-  for (const [name, width, colorScheme, mode, taps, expected, wantWrites] of CASES) {
+  for (const [name, width, colorScheme, mode, taps, expected, wantWrites, hot, viaReady] of CASES) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme, timezoneId: 'America/New_York', hasTouch: taps.includes('swipe-left') });
     const page = await context.newPage(), wrong = [];
     page.on('pageerror', e => wrong.push(e.message));
@@ -52,7 +57,7 @@ const CASES = [
     // The page must not reach the network: fonts and icons are inlined.
     await page.route('**', r => r.request().url().startsWith('http://page.test/') ? r.continue() : (wrong.push('fetched ' + r.request().url()), r.abort()));
     await page.route('http://page.test/**', r => r.fulfill({ contentType: 'text/html', body: html }));
-    await page.addInitScript(([data, mode]) => {
+    await page.addInitScript(([data, mode, hot, viaReady]) => {
       window.writes = 0;
       const answer = (tool, input) => {
         if (mode === 'needs_reauth' || mode === 'down') throw { code: mode === 'down' ? 'server_unavailable' : mode, message: 'x' };
@@ -87,7 +92,8 @@ const CASES = [
       };
       const sample = Object.assign(async () => ({ text: '' }), { json: async () => { await new Promise(r => setTimeout(r, 100)); if (mode === 'claude_down') throw { code: 'upstream_error', message: 'x' }; return data['sample:analysis']; } });
       window.claude = { use: async name => name === 'sample' ? (mode === 'no_sample' ? null : sample) : name === 'mcp' ? { callTool: async (server, tool, input) => ({ payload: answer(tool, input) }) } : null };
-    }, [sample, mode]);
+      if (hot) window.claude.hot = { snapshot: take => { window.take = take; }, ...(viaReady ? { ready: start => setTimeout(() => start(hot), 50) } : { data: hot }) };
+    }, [sample, mode, hot, viaReady]);
     try {
       await page.goto('http://page.test/');
       for (const t of taps) {
@@ -104,6 +110,12 @@ const CASES = [
       if (scroll > width) wrong.push('scrolls sideways');
       if (await page.evaluate(() => { const t = document.querySelector('.app:not(.desk) > .tabs'); return t && getComputedStyle(t).position !== 'fixed'; })) wrong.push('the tab bar does not float');
       if (name === 'no-sample' && await page.$('text="Analyze this run"')) wrong.push('offers an analysis without Claude');
+      // What the page would hand on to the next version: the sheet as shown, a cut-off write never.
+      if (hot) {
+        const kept = await page.evaluate(() => window.take && JSON.parse(JSON.stringify(window.take())));
+        if (!kept) wrong.push('registers no snapshot');
+        else if (name === 'hot-writing' ? kept.change : !kept.change || kept.change.step !== 'ask') wrong.push('snapshots ' + JSON.stringify(kept.change));
+      }
       if (writes !== (wantWrites ?? (taps === move ? 1 : 0))) wrong.push(writes + ' writes');
     } catch (e) { wrong.push(e.message.split('\n')[0]); }
     await page.waitForFunction(() => !document.querySelector('[data-moving]'), null, { timeout: 3000 }).catch(() => wrong.push('a sheet never came to rest'));
