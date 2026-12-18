@@ -72,8 +72,14 @@ and HRV, and the session. Anyone who can see your phone can see it.
    consent screen, then GitHub. The first call can take up to a minute while
    Cloud Run starts. It ends by showing today's call.
 3. On the Home Screen, add a **Scripting** widget. Long-press it, tap
-   **Edit Widget**, and choose **Training today**. If **When Interacting**
-   offers a choice, pick opening the URL, so a tap goes to the artifact.
+   **Edit Widget**, and choose **Training today**.
+4. So a tap goes straight to the artifact, make a Shortcut that opens it (one
+   **Open URLs** action with the artifact's link). Then add that Shortcut as
+   the first item under **Shortcuts** in Edit Widget (iOS 27). When the list
+   has an item, the whole widget is a button that runs the first one.
+   Without one, the widget falls back to `widgetURL`. iOS sends a widget's URL
+   to the app that owns the widget, so Scripting opens first and then passes
+   the link on.
 
 ## Checked, and not yet checked
 

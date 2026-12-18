@@ -2,7 +2,7 @@
 // Garmlink, drawn the way the artifact's Now screen draws it. Tapping opens the
 // artifact; when signed out, it opens this script to sign in.
 
-import { Circle, EnvironmentValuesReader, HStack, Image, RoundedRectangle, Script, Spacer, Text, VStack, Widget } from "scripting"
+import { Button, Circle, EnvironmentValuesReader, HStack, Image, RoundedRectangle, Script, Spacer, Text, VStack, Widget } from "scripting"
 import { DotText, fit } from "./dots"
 import { fetchToday, isSignedIn, readCache, SignedOut } from "./garmlink"
 import { ACCENT, ARTIFACT_URL, GLASS, MONO, PAPER, Palette, SKY, tracking } from "./theme"
@@ -231,18 +231,31 @@ async function main() {
   const midnight = new Date(now); midnight.setHours(24, 0, 30, 0)
   const next = new Date(now.getTime() + (s.kind === "live" ? 30 : 10) * 60 * 1000)
 
+  // A tap. iOS sends a widget's URL to the app that owns the widget, so a
+  // widgetURL opens Scripting first and Scripting passes the link on. On iOS 27
+  // a button can instead run the first action in the widget's Shortcuts list
+  // (Edit Widget → Shortcuts) without opening Scripting, so when one is set the
+  // whole widget is that button. Signed out, a tap has to open this script.
+  const viaShortcut = s.kind !== "signedOut" && Widget.shortcutCount > 0
+  const content = (
+    <EnvironmentValuesReader keys={["widgetRenderingMode"]}>
+      {(env: any) => body(String(env.widgetRenderingMode ?? "fullColor"))}
+    </EnvironmentValuesReader>
+  )
+  const fill = { maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" } as const
+
   Widget.present(
     <VStack
       // Scripting doesn't add WidgetKit's content margins, so the widget keeps its
       // own: 16pt, which is also what `w` above takes off the width.
       padding={accessory ? 0 : 16}
-      frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
-      widgetURL={s.kind === "signedOut" ? Script.createRunURLScheme(Script.name) : ARTIFACT_URL}
+      frame={fill}
+      widgetURL={viaShortcut ? undefined : s.kind === "signedOut" ? Script.createRunURLScheme(Script.name) : ARTIFACT_URL}
       widgetBackground={accessory ? undefined : SKY}
     >
-      <EnvironmentValuesReader keys={["widgetRenderingMode"]}>
-        {(env: any) => body(String(env.widgetRenderingMode ?? "fullColor"))}
-      </EnvironmentValuesReader>
+      {viaShortcut
+        ? <Button shortcutIndex={0} buttonStyle="plain"><VStack frame={fill}>{content}</VStack></Button>
+        : content}
     </VStack>,
     { policy: "after", date: next < midnight ? next : midnight },
   )
