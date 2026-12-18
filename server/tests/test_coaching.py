@@ -29,6 +29,7 @@ from garmlink.tools.coaching import (  # noqa: E402
     _CEILING_WARNING,
     _VOLUME_WARNING,
     _capability,
+    _status_with_vo2,
     _running_volume,
     _shape,
 )
@@ -200,6 +201,26 @@ def test_capability_reads_race_predictions_not_volume():
     assert cap["predicted_half_marathon"] == "1:54:13", cap
     assert cap["predicted_5k"] == "0:22:36", cap
     assert cap["vo2max"] == 51.9, cap
+
+
+def test_vo2max_is_read_from_the_last_synced_day():
+    import asyncio
+    empty = {"mostRecentVO2Max": None}
+    synced = {"mostRecentVO2Max": {"generic": {"vo2MaxValue": 50, "vo2MaxPreciseValue": 49.6}}}
+    asked = []
+
+    class Client:
+        async def call(self, name, day, ttl=None):
+            asked.append(day)
+            return synced if day == "2027-03-04" else empty
+
+    acts = [{"startTimeLocal": "2027-03-01 07:00:00"}, {"startTimeLocal": "2027-03-04 18:00:00"}]
+    got = asyncio.run(_status_with_vo2(Client(), empty, acts, "2027-03-07"))
+    assert asked == ["2027-03-04"] and _capability(None, got)["vo2max"] == 49.6, (asked, got)
+    # A status that already has it is kept; with no activity there is nothing to ask.
+    asked.clear()
+    assert asyncio.run(_status_with_vo2(Client(), synced, acts, "2027-03-07")) is synced
+    assert asyncio.run(_status_with_vo2(Client(), empty, [], "2027-03-07")) is empty and not asked
 
 
 def test_missing_capability_data_is_said_rather_than_inferred():

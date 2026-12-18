@@ -302,6 +302,7 @@ async def get_progression_check(
     )
     if isinstance(activities, BaseException):
         activities = []
+    status = await _status_with_vo2(client, status, activities, end)
 
     target = sport.lower().strip()
     sessions = []
@@ -374,6 +375,32 @@ _CEILING_WARNING = (
     "this number. A sparse training log means sparse logging, which is usually "
     "a busy life rather than lost fitness."
 )
+
+
+def _has_vo2(status) -> bool:
+    return isinstance(status, dict) and bool(
+        ((status.get("mostRecentVO2Max") or {}).get("generic") or {}).get("vo2MaxValue")
+    )
+
+
+async def _status_with_vo2(client, status, activities: list[dict], end: str):
+    """Training status that carries VO2max, when Garmin has one.
+
+    Garmin fills `mostRecentVO2Max` only for days up to the watch's last sync,
+    so asking for today returns nulls whenever the watch hasn't synced since
+    yesterday. Ask again for the day of the latest activity, which a sync did
+    cover.
+    """
+    if _has_vo2(status):
+        return status
+    last = max(((a.get("startTimeLocal") or "")[:10] for a in activities), default="")
+    if not last or last >= end:
+        return status
+    try:
+        again = await client.call("get_training_status", last, ttl=HEALTH_TTL)
+    except Exception:
+        return status
+    return again if _has_vo2(again) else status
 
 
 def _capability(predictions, status) -> dict:
