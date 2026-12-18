@@ -316,6 +316,8 @@ export function show(tab) {
   if (state.tab === 'Stats') want(PROGRESS.filter(k => !fresh(k)));
   emit(); window.scrollTo(0, 0);
 }
+// Start a tab's reads before it is shown: a swipe draws the next tab while the finger is still moving.
+export function prefetch(tab) { if (tab === 'Stats') want(PROGRESS.filter(k => !fresh(k))); }
 export function openDay(date) { state.day = date; state.picked = true; want([weekKey(mondayOf(date))]); emit(); }
 export function openWeek(monday) { state.week = monday; want([weekKey(monday)]); emit(); }
 export const updatedAt = () => data.today && data.today.at || data.plan && data.plan.at;

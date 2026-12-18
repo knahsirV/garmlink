@@ -160,7 +160,8 @@ export function Sheet({ label, onClose, open = true, onGone, children }) {
     window.addEventListener('click', eat, { capture: true, once: true });
     setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 0);
     const [y1, t1] = d.hist[0], [y2, t2] = d.hist[d.hist.length - 1];
-    const v = e.type === 'pointercancel' || t2 === t1 ? 0 : ((y2 - y1) / (t2 - t1)) * 1000;
+    // A finger that stopped before lifting has no speed, whatever its last moves had.
+    const v = e.type === 'pointercancel' || t2 === t1 || e.timeStamp - t2 > 60 ? 0 : ((y2 - y1) / (t2 - t1)) * 1000;
     const x = sp.current.value, h = height();
     if (x + project(v) > h * 0.4) {
       sp.current.to(h, { damping: 1, response: 0.3, velocity: v });

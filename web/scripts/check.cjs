@@ -37,13 +37,15 @@ const CASES = [
   ['level', 390, 'light', 'ok', [tab('Stats')], 'Best 7.1 mi · Dec 5', 0], ['level-counting', 390, 'light', 'counting', [tab('Stats')], '6 of 20 weeks', 0], ['level-missing', 390, 'light', 'game_missing', [tab('Stats')], 'reconnect Garmlink', 0], ['estimate', 390, 'light', 'ok', [tab('Stats')], 'In 66 days', 0],
   ['update', 390, 'light', 'ok', [], 'clears Saturday if recovery holds', 0], ['update-next', 390, 'light', 'ok', ['button.update'], '4 weeks over 15 mi', 0],
   ['foul', 390, 'light', 'foul', [], 'bonus void', 0],
+  // Swipe sideways twice: Now to Week to Stats.
+  ['swipe', 390, 'light', 'ok', ['swipe-left', 'swipe-left'], 'Road to the Ironman', 0],
   ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0]
 ];
 
 (async () => {
   const browser = await chromium.launch(); let bad = 0;
   for (const [name, width, colorScheme, mode, taps, expected, wantWrites] of CASES) {
-    const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme, timezoneId: 'America/New_York' });
+    const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme, timezoneId: 'America/New_York', hasTouch: taps.includes('swipe-left') });
     const page = await context.newPage(), wrong = [];
     page.on('pageerror', e => wrong.push(e.message));
     await page.clock.setFixedTime(new Date('2026-12-16T18:30:00Z'));
@@ -88,7 +90,15 @@ const CASES = [
     }, [sample, mode]);
     try {
       await page.goto('http://page.test/');
-      for (const t of taps) { await page.click(t, { timeout: 5000 }); await page.waitForTimeout(150); }
+      for (const t of taps) {
+        if (t === 'swipe-left') {
+          // A finger across most of the screen, sent as raw touches so the page sees a drag.
+          const cdp = await context.newCDPSession(page), touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400 }] });
+          await touch('touchStart', width - 40);
+          for (let i = 1; i <= 12; i++) { await touch('touchMove', width - 40 - i * (width - 80) / 12); await page.waitForTimeout(16); }
+          await touch('touchEnd'); await page.waitForTimeout(700);
+        } else { await page.click(t, { timeout: 5000 }); await page.waitForTimeout(150); }
+      }
       await page.waitForFunction(t => document.body.innerText.toLowerCase().includes(t.toLowerCase()), expected, { timeout: 5000 });
       const [scroll, writes] = await page.evaluate(() => [document.documentElement.scrollWidth, window.writes]);
       if (scroll > width) wrong.push('scrolls sideways');

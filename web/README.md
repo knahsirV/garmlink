@@ -31,6 +31,7 @@ for a run analysis. Declare a new tool before publishing the code that calls it.
 | `src/checkin.js`, `Checkin.jsx` | Pain check-ins after a session and the next morning: any pain, where, which side, and how bad in words, saved once. `get_today` returns the recent ones and has already turned the call easy for a bad report |
 | `src/analysis.js`, `Analysis.jsx` | Analyze this run: gathers the run from Garmlink, asks Claude, saves the analysis once |
 | `src/ui.jsx`, `Header.jsx` | Shared pieces: dot numerals, steps, notes, buttons, the sheet, the sliding tab indicator |
+| `src/swipe.js` | Swiping between the phone's tabs: the page follows the finger, the next tab rides in beside it, the tab pill travels with it, and a flick is projected to choose where it lands |
 | `src/spring.js` | The one spring (damping ratio + response, Apple's terms), flick projection and rubber-banding. Sheets move only through it |
 | `src/icons.jsx` | Phosphor icons (bold), inlined. Add one by its Phosphor name |
 | `src/theme.css` | The whole look, from `DESIGN.md`. Fonts come from `assets/fonts/`, inlined at build |

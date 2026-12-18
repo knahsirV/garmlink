@@ -312,3 +312,10 @@ button,label.chip{touch-action:manipulation}
   :root{--frost:var(--surface);--frost-edge:#8D897F;--line:#9A968C;--ink2:#3E4144}
   .card,.tile,.tabs,.update,.foul,.lv,.cd.sel{border-color:var(--frost-edge)}
 }
+
+/* Swiping between tabs (swipe.js): the page moves sideways over a sky that
+   stays put, and the next tab rides in beside it, drawn from its top. */
+.app{overflow-x:clip}
+.pager{touch-action:pan-y pinch-zoom}
+.peek{position:fixed;top:0;left:0;width:100%;height:100dvh;overflow:hidden;pointer-events:none;z-index:2}
+.ind-drag .ind{transition:none!important}

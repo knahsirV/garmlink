@@ -11,7 +11,8 @@ import { LevelPill } from './Game.jsx';
 import { When } from './Header.jsx';
 import { Desk, useWide } from './desk.js';
 import { useIndicator } from './ui.jsx';
-import { getPlan, mondayOf, set, show, snapshot, state, subscribe, today } from './store.js';
+import { useTabSwipe } from './swipe.js';
+import { getPlan, mondayOf, prefetch, set, show, snapshot, state, subscribe, today } from './store.js';
 
 const VIEWS = { Now: [Now, 'now'], Week: [Week, 'week'], Stats: [Stats, 'stats'] };
 
@@ -25,6 +26,11 @@ export default function App() {
   // Until the plan arrives only Now can draw: its loading and failure states.
   const Shown = getPlan() ? View : Now, wide = useWide();
   const tabs = useIndicator(wide + tab);
+  // On the phone, swipe sideways between the tabs. The tab being swiped to is
+  // drawn beside the page, read the way a tap on it would read it.
+  const swipe = useTabSwipe({ tab, order: Object.keys(VIEWS), go, nav: tabs, enabled: !wide && !!getPlan(),
+    onPeek: k => { if (k === 'Week') set({ week: mondayOf(today()), day: today() }); prefetch(k); } });
+  const Peek = swipe.peek && VIEWS[swipe.peek.tab][0];
   const sheets = <><ChangeSheet /><AnalysisSheet /><EaseSheet /><CheckinSheet /></>;
   if (wide) {
     // The laptop: one bar on top, Now and Week side by side, Stats across the width.
@@ -57,7 +63,8 @@ export default function App() {
   }
   return (
     <div className="app">
-      <main id="panel" role="tabpanel" aria-label={tab}><Shown /></main>
+      <main id="panel" role="tabpanel" aria-label={tab} className="pager" ref={swipe.main} onPointerDown={swipe.onPointerDown}><Shown /></main>
+      {Peek && <div className="peek" ref={swipe.peekEl} aria-hidden="true" inert=""><Peek /></div>}
       <nav className="tabs" role="tablist" aria-label="Views" ref={tabs}>
         <span className="ind" aria-hidden="true" />
         {Object.entries(VIEWS).map(([k, [, icon]]) => (
