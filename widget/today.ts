@@ -1,5 +1,5 @@
 // get_today → what the widget shows. Pure, and the same rules as the artifact's
-// Now screen (web/src/Now.jsx), so the two never disagree about the call.
+// Now screen (web/src/Now.svelte), so the two never disagree about the call.
 
 const CALL: Record<string, string> = { normal: "As planned", easy: "Keep it easy", rest: "Rest", unknown: "As planned" }
 const strip = (s: string) => String(s).replace(/^(strength|run|swim|bike|ride|mobility)\s*[:—-]\s*/i, "")
@@ -15,7 +15,7 @@ export type View = {
   tomorrow?: string
 }
 
-/** "Romanian deadlift — 4 x 3-5, heavy" → name and amount, as ui.jsx's parseStep. */
+/** "Romanian deadlift — 4 x 3-5, heavy" → name and amount, as web/src/ui.ts's parseStep. */
 export function parseStep(text: string): Step {
   const m = String(text).match(/^(.+?)\s+—\s+(.+)$/)
   if (!m) return { name: text }

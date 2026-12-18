@@ -27,8 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The runner's own Node. pnpm is pinned to the version that wrote
+      # Node 24: plan-lib is TypeScript, and its tests run on Node's own type
+      # stripping (22.18 or later). pnpm is pinned to the version that wrote
       # pnpm-lock.yaml, so --frozen-lockfile means the same thing here as locally.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Install
         run: |
           node --version
@@ -39,6 +44,10 @@ jobs:
       - name: Plan parser tests
         working-directory: web/plan-lib
         run: npm test
+
+      # svelte-check over the page and plan-lib; a warning fails it too.
+      - name: Typecheck
+        run: pnpm typecheck
 
       - name: Build the page
         run: pnpm build

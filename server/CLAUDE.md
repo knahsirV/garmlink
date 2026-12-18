@@ -94,9 +94,9 @@ checking CI + the Docker image (both 3.12).
   hardcodes no heading, section or table name, so the document can be
   reorganised without touching the server — a validator that knew the shape
   would need editing every time the shape changed. Structure is read in two
-  places only: `web/plan-lib/plan.js`, and `schedule.py` here.
+  places only: `web/plan-lib/plan.ts`, and `schedule.py` here.
 - `schedule.py` — what the plan says for a day, and whether it was done. Pure. It
-  binds tables by column name, like `web/plan-lib/plan.js`, and returns None for anything it
+  binds tables by column name, like `web/plan-lib/plan.ts`, and returns None for anything it
   cannot read. Change a table's columns and both need to know.
 - `plan_store.py` — the plan in Firestore: the three parts with a version each,
   a copy of every version, and a frozen record of every past day. **Freeze on

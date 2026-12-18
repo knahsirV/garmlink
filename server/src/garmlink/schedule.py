@@ -2,7 +2,7 @@
 
 The one place garmlink reads the plan's structure; `tools/plan.py` stays blind to
 it on purpose. The shapes are the ones the artifact already depends on (see
-CLAUDE.md and `web/plan-lib/plan.js`): tables are bound by their
+CLAUDE.md and `web/plan-lib/plan.ts`): tables are bound by their
 column names, never by heading, and anything that cannot be read comes back as
 None rather than as a guess.
 

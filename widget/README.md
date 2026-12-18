@@ -10,7 +10,7 @@ Now screen draws it, and tapping it opens the artifact.
 | `widget.tsx` | The widget, in every size (small, medium, large, and the Lock Screen's rectangular) |
 | `index.tsx` | What runs when you open the script in the app: sign in, refresh, preview each size, open the artifact, sign out |
 | `garmlink.ts` | Sign-in, tokens, and the one call to Garmlink (`get_today`) over MCP |
-| `today.ts` | `get_today` → what the widget shows, using the same rules as `web/src/Now.jsx` |
+| `today.ts` | `get_today` → what the widget shows, using the same rules as `web/src/Now.svelte` |
 | `theme.ts` | The artifact's colours (from `web/DESIGN.md` and `web/src/theme.css`), its link, and the type styles |
 | `dots.tsx` | Dot-matrix lettering that stands in for Doto |
 
@@ -103,7 +103,7 @@ Not checked, because it needs the phone:
 - The server's address is `SERVER` in `garmlink.ts`. The artifact's link is
   `ARTIFACT_URL` in `theme.ts`.
 - If the artifact's Now screen changes how it words the call, change `today.ts`
-  to match. It is a port of `Now.jsx`'s `CALL`, `Why` and `Session`.
+  to match. It is a port of `Now.svelte`'s `CALL` and its `why` and `session` snippets.
 - A heading with a letter `dots.tsx` lacks falls back to the capital, then to
   "O". Add the glyph to `G`. Each glyph is 7 rows, plus 2 for a descender,
   with `1` for a lit dot, and any width.

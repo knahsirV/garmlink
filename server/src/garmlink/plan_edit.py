@@ -2,7 +2,7 @@
 
 The weekly template is never touched. A change to one day is a row in the
 "Date / Session" table, which already overrides the template in both readers
-(`schedule.py` here, `web/plan-lib/plan.js` for the artifact).
+(`schedule.py` here, `web/plan-lib/plan.ts` for the artifact).
 
 Pure functions: no client, no I/O, no clock.
 """

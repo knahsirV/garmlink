@@ -62,7 +62,7 @@ _cache = TTLCache()
 # The document is split by volatility: the block changes weekly, the reference
 # rarely, the log only ever grows. They are concatenated in this order on read,
 # which matters to every structural reader (`schedule.py`, and findTable() in
-# web/plan-lib/plan.js): each takes the *first* table matching a set of column
+# web/plan-lib/plan.ts): each takes the *first* table matching a set of column
 # names, so the current block's tables must come before the reference's.
 _DEFAULT_PATHS = "content/plan.md,content/reference.md,content/log.md"
 
