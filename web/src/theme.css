@@ -276,7 +276,6 @@ ol.steps,ol.road{list-style:none}
 .desk .split{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}
 .desk .split .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 .desk .sheet .grab{display:none}
-.desk .tabs{position:relative}
 
 /* Response: feedback lands on the press, not the release. Presses go in fast
    (80ms) and come back a touch slower, so a tap reads as one physical push. */
@@ -289,7 +288,10 @@ button,label.chip{touch-action:manipulation}
 .link:active:not(:disabled),.when:active{opacity:.5;transition-duration:0s}
 
 /* The selected tab or segment's ink pill, slid by useIndicator. */
-.tabs,.seg{position:relative}
+/* .tabs is already fixed on the phone, which positions the pill; only the
+   laptop bar's static tabs and the segment need a box of their own. */
+.seg{position:relative}
+.desk .bar .tabs{position:relative;left:auto;bottom:auto}
 .tabs button,.seg button{position:relative;z-index:1}
 .ind{position:absolute;left:0;top:0;background:var(--ink);pointer-events:none;opacity:0}
 .tabs .ind{border-radius:22px}.seg .ind{border-radius:20px}

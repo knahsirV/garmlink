@@ -92,6 +92,7 @@ const CASES = [
       await page.waitForFunction(t => document.body.innerText.toLowerCase().includes(t.toLowerCase()), expected, { timeout: 5000 });
       const [scroll, writes] = await page.evaluate(() => [document.documentElement.scrollWidth, window.writes]);
       if (scroll > width) wrong.push('scrolls sideways');
+      if (await page.evaluate(() => { const t = document.querySelector('.app:not(.desk) > .tabs'); return t && getComputedStyle(t).position !== 'fixed'; })) wrong.push('the tab bar does not float');
       if (name === 'no-sample' && await page.$('text="Analyze this run"')) wrong.push('offers an analysis without Claude');
       if (writes !== (wantWrites ?? (taps === move ? 1 : 0))) wrong.push(writes + ' writes');
     } catch (e) { wrong.push(e.message.split('\n')[0]); }
