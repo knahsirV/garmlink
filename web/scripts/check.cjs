@@ -33,7 +33,7 @@ const CASES = [
   ['checkin-none', 390, 'light', 'ok', [...morning, '.sheet button:has-text("None")', '.sheet button.pill:has-text("Log it")'], 'Check-in logged', 1],
   ['checkin-refused', 390, 'light', 'checkin_refuse', [...morning, '.sheet button:has-text("None")', '.sheet button.pill:has-text("Log it")'], 'Nothing was saved', 1],
   ['done', 390, 'light', 'done', [], 'Log how it felt', 0],
-  ['level', 390, 'light', 'ok', [tab('Stats')], 'Best 7.1 mi · Dec 5', 0], ['level-counting', 390, 'light', 'counting', [tab('Stats')], '6 of 20 weeks', 0], ['level-missing', 390, 'light', 'game_missing', [tab('Stats')], 'reconnect Garmlink', 0], ['estimate', 390, 'light', 'ok', [tab('Stats')], '10K est. 52:00', 0],
+  ['level', 390, 'light', 'ok', [tab('Stats')], 'Best 7.1 mi · Dec 5', 0], ['level-counting', 390, 'light', 'counting', [tab('Stats')], '6 of 20 weeks', 0], ['level-missing', 390, 'light', 'game_missing', [tab('Stats')], 'reconnect Garmlink', 0], ['estimate', 390, 'light', 'ok', [tab('Stats')], 'In 66 days', 0],
   ['update', 390, 'light', 'ok', [], 'clears Saturday if recovery holds', 0], ['update-next', 390, 'light', 'ok', ['button.update'], '4 weeks over 15 mi', 0],
   ['foul', 390, 'light', 'foul', [], 'bonus void', 0],
   ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0]
