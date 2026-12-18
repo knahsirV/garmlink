@@ -372,7 +372,7 @@ def test_public_route_surface_is_exactly_what_we_expect():
         original = srv.mcp.auth
         try:
             srv.mcp.auth = provider
-            app = srv.mcp.http_app()
+            app = srv.build_http_app()
             paths = {getattr(r, "path", None) for r in app.routes}
         finally:
             srv.mcp.auth = original
@@ -417,7 +417,7 @@ def test_readyz_is_not_wrapped_by_the_oauth_guard():
         original = srv.mcp.auth
         try:
             srv.mcp.auth = provider
-            app = srv.mcp.http_app()
+            app = srv.build_http_app()
             wrapped = {
                 getattr(r, "path", None)
                 for r in app.routes
@@ -456,7 +456,7 @@ def test_readyz_401s_on_the_real_app_without_a_token():
         try:
             srv.mcp.auth = provider
             srv._readyz_token = readyz_token
-            client = TestClient(srv.mcp.http_app())
+            client = TestClient(srv.build_http_app())
 
             unauthenticated = client.get("/readyz")
             assert unauthenticated.status_code == 401, unauthenticated.text

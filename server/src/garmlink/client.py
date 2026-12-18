@@ -15,7 +15,7 @@ from garminconnect import (
     GarminConnectTooManyRequestsError,
 )
 
-from .cache import ACTIVITY_TTL, HEALTH_TTL, STATIC_TTL, TTLCache
+from .cache import ACTIVITY_TTL, HEALTH_TTL, STATIC_TTL, TTLCache, settled_ttl
 from .logs import logger, record_cache, safe_error
 from .tokens import GarminTokenStore
 
@@ -325,5 +325,5 @@ class GarminClient:
             await self._persist_tokens()
 
             if cache_key is not None:
-                self._cache.set(cache_key, result, ttl)
+                self._cache.set(cache_key, result, settled_ttl(ttl, args))
             return result

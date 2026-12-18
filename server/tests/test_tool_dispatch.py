@@ -99,6 +99,40 @@ def test_every_mounted_router_dispatches():
     assert fake.calls, "no tool reached the GarminClient"
 
 
+def test_served_app_needs_no_session():
+    """The app main() serves answers a tool call with no handshake or session.
+
+    Cloud Run scales this service to zero and runs up to two instances, so a
+    session id is often unknown to the instance a request lands on. Stateless
+    HTTP means a request like the one below, with no initialize and no
+    mcp-session-id, is served anywhere, and the lifespan's Garmin client still
+    reaches the tool.
+    """
+    from unittest.mock import patch
+
+    from starlette.testclient import TestClient
+
+    import garmlink.server as srv
+
+    fake = _FakeClient()
+    headers = {
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+    }
+    # The lifespan builds a GarminClient; the fake keeps it off the live API.
+    with patch.object(srv, "GarminClient", lambda **_: fake), \
+            TestClient(srv.build_http_app()) as http:
+        for request_id in (1, 2):
+            response = http.post("/mcp", headers=headers, json={
+                "jsonrpc": "2.0", "id": request_id, "method": "tools/call",
+                "params": {"name": "get_user_profile", "arguments": {}},
+            })
+            assert response.status_code == 200, (response.status_code, response.text)
+            assert "mcp-session-id" not in response.headers, response.headers
+            assert '"isError":false' in response.text.replace(" ", ""), response.text
+    assert fake.calls, "the tool never reached the lifespan's client"
+
+
 def test_missing_client_gives_a_clear_error():
     """Before the lifespan runs there is no client; say so, don't KeyError."""
     deps.set_client(None)

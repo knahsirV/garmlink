@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import time
+
+# Taken before the heavy imports below. Cold starts are almost entirely import
+# time on Cloud Run (about 15 s of a 16 s boot in Dec 2026, against about 2 s
+# on a laptop), so the startup log splits the boot into phases to show where it goes.
+_IMPORT_STARTED = time.perf_counter()
+
 import base64
 import hmac
 import os
@@ -42,6 +49,31 @@ from .tools.plan import has_write_token, mcp as plan_mcp
 from .prompts import mcp as coaching_mcp
 
 load_dotenv()
+
+# Phase timings for the startup log, in milliseconds. "imports" is this
+# module's own imports; "auth" is building the OAuth provider in main(), which
+# is where the Firestore and gRPC client libraries are first imported.
+_BOOT_MS: dict[str, float] = {
+    "imports": round((time.perf_counter() - _IMPORT_STARTED) * 1000),
+}
+
+
+def _process_age_ms() -> float | None:
+    """Milliseconds since this process started, read from /proc (Linux only).
+
+    This covers the interpreter's own start and everything before this module was
+    imported, which perf_counter cannot see. None where /proc is missing (macOS).
+    """
+    try:
+        with open("/proc/self/stat") as f:
+            # Field 22 is the start time in clock ticks since boot. The fields
+            # follow the command name, which is in parentheses and may hold spaces.
+            started = int(f.read().rsplit(")", 1)[1].split()[19])
+        with open("/proc/uptime") as f:
+            uptime = float(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+    return round((uptime - started / os.sysconf("SC_CLK_TCK")) * 1000)
 
 
 # ---------------------------------------------------------------------------
@@ -97,6 +129,12 @@ async def lifespan(server: FastMCP) -> AsyncIterator[dict]:
     set_client(client)
 
     logger.info("startup", extra={"fields": {
+        # Where a cold start's time went. process_ms is the whole boot up to
+        # here, interpreter start included; the gap between it and the sum of the
+        # others is Python's own start plus uvicorn.
+        "process_ms": _process_age_ms(),
+        "import_ms": _BOOT_MS.get("imports"),
+        "auth_ms": _BOOT_MS.get("auth"),
         "tools": len(await server.list_tools()),
         "prompts": len(await server.list_prompts()),
         # Which token source won matters: a deploy that silently fell back to
@@ -350,7 +388,9 @@ def main() -> None:
 
     # Both fail closed on missing configuration, and both run before the app is
     # built so a misconfigured deploy dies at startup rather than serving.
+    auth_started = time.perf_counter()
     auth = build_auth_provider()
+    _BOOT_MS["auth"] = round((time.perf_counter() - auth_started) * 1000)
     _readyz_token = resolve_readyz_token()
 
     if auth is None:
@@ -362,4 +402,22 @@ def main() -> None:
     # `mcp` importable without GitHub credentials — which the test suite needs.
     mcp.auth = auth
 
-    uvicorn.run(mcp.http_app(), host="0.0.0.0", port=port)
+    uvicorn.run(build_http_app(), host="0.0.0.0", port=port)
+
+
+def build_http_app():
+    """The ASGI app, serving MCP without sessions (stateless HTTP).
+
+    MCP sessions live in one instance's memory. This service scales to zero
+    and runs up to two instances, so a session id the client holds is often
+    unknown to the instance that receives it: in Dec 2026 the logs showed a 404
+    on the request that woke the service and about 160 quick 400s in two weeks,
+    each followed by a new handshake. Stateless, every request
+    stands alone and lands on any instance.
+
+    Nothing here needs a session. Tools read the Garmin client from the
+    lifespan, which FastMCP enters once at app start and reuses per request,
+    and no tool samples, elicits or keeps per-session state. A tool that starts
+    doing any of those needs sessions back.
+    """
+    return mcp.http_app(stateless_http=True)

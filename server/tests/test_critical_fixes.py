@@ -98,6 +98,44 @@ def test_cache_get_sentinel():
     assert cache.get(key, default=sentinel) is None
 
 
+# --- Cache: settled days keep longer than today's readings -------------------
+
+def test_settled_days_get_the_long_ttl():
+    from datetime import date
+
+    from garmlink.cache import (
+        ACTIVITY_TTL, HEALTH_TTL, SETTLED_TTL, settled_ttl,
+    )
+
+    today = date(2026, 12, 18)
+    # One settled day, or a range entirely settled: the long TTL.
+    assert settled_ttl(HEALTH_TTL, ("2026-12-15",), today) == SETTLED_TTL
+    assert settled_ttl(HEALTH_TTL, ("2026-11-01", "2026-12-15"), today) == SETTLED_TTL
+    # Two days back in UTC can be the athlete's yesterday, which may still
+    # sync; so can anything later. A range that reaches them is not settled.
+    assert settled_ttl(HEALTH_TTL, ("2026-12-16",), today) == HEALTH_TTL
+    assert settled_ttl(HEALTH_TTL, ("2026-12-17",), today) == HEALTH_TTL
+    assert settled_ttl(HEALTH_TTL, ("2026-11-01", "2026-12-18"), today) == HEALTH_TTL
+    # No date, a non-date argument, or a TTL other than HEALTH_TTL: unchanged.
+    assert settled_ttl(HEALTH_TTL, (), today) == HEALTH_TTL
+    assert settled_ttl(HEALTH_TTL, (0, 100), today) == HEALTH_TTL
+    assert settled_ttl(HEALTH_TTL, ("running",), today) == HEALTH_TTL
+    assert settled_ttl(ACTIVITY_TTL, ("2026-01-01",), today) == ACTIVITY_TTL
+
+
+def test_client_stores_a_settled_day_with_the_long_ttl():
+    from garmlink.cache import SETTLED_TTL
+
+    c, api = _client()
+    api.get_sleep_data = lambda day: {"day": day}
+    stored: list[float] = []
+    real_set = c._cache.set
+    c._cache.set = lambda key, value, ttl: (stored.append(ttl), real_set(key, value, ttl))
+
+    asyncio.run(c.call("get_sleep_data", "2020-01-01"))
+    assert stored == [SETTLED_TTL], stored
+
+
 def _run_all():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

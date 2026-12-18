@@ -191,6 +191,12 @@ jobs:
       # starts rejecting that blob, because garminconnect re-raises instead of
       # falling back to a credential login when no password is set. Dropping it
       # from this line turns the next token expiry back into a manual re-seed.
+      #
+      # gen2: a cold start here is almost all Python imports (about 15 s of a
+      # 16 s boot on gen1, against about 2 s on a laptop), and gen1 runs every
+      # file read through its gVisor sandbox. gen2 has full Linux file system
+      # performance at no extra cost. The startup log's process_ms and
+      # import_ms show whether it paid off; drop the flag if it did not.
       - name: Deploy to Cloud Run
         run: |
           gcloud run deploy "$SERVICE" \
@@ -202,6 +208,7 @@ jobs:
             --max-instances=2 \
             --memory=512Mi \
             --cpu=1 \
+            --execution-environment=gen2 \
             --timeout=3600 \
             --set-secrets=GARMIN_EMAIL=GARMIN_EMAIL:latest,GARMIN_PASSWORD=GARMIN_PASSWORD:latest,GARMIN_TOKENS_JSON=GARMIN_TOKENS_JSON:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,READYZ_TOKEN=READYZ_TOKEN:latest \
             --set-env-vars=PUBLIC_BASE_URL=https://garmlink-moz6szqd6q-uc.a.run.app,GITHUB_ALLOWED_USER_IDS=64799319,PLAN_BACKEND=firestore \
