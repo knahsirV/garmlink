@@ -79,8 +79,8 @@ export function LevelRing() {
     return (
       <div className="levelring">
         <div className="ring"><Ring lit={0} /><span className="dot">…</span></div>
-        <div><div className="label">Level</div><div className="lvl-to">Updating…</div>
-          <div className="lvl-sub" role="status">{p && !p.caught_up ? `Counting your training · ${p.weeks_counted} of ${p.weeks_total} weeks` : state.counting ? 'Counting your training' : "The level didn't load. Tap the date at the top to try again."}</div></div>
+        <div><div className="label">Level</div><div className="lvl-to">{state.counting || (p && !p.caught_up) ? 'Updating…' : 'Not available'}</div>
+          <div className="lvl-sub" role="status">{p && !p.caught_up ? `Counting your training · ${p.weeks_counted} of ${p.weeks_total} weeks` : state.counting ? 'Counting your training' : state.gameError ? "The level didn't load. " + state.gameError : "The level didn't load. Tap the date at the top to try again."}</div></div>
       </div>
     );
   }

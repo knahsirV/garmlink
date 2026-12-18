@@ -194,6 +194,15 @@ function explain(e, kept = '') {
   }[e.code] || 'Something went wrong reaching Garmlink (' + (e.code || e) + ').' + kept;
 }
 
+// Why the level didn't load. A tool claude.ai hasn't heard of means its copy of
+// Garmlink's tool list is older than the server, which a reconnect refreshes.
+const MISSING = ['not_in_manifest', 'tool_not_found', 'unknown_tool', 'method_not_found'];
+function gameReason(e) {
+  if (MISSING.includes(e.code) || /unknown tool|not found|no such tool/i.test(e.message || ''))
+    return 'claude.ai doesn\'t know Garmlink offers the game yet. Disconnect and reconnect Garmlink in claude.ai under Settings, Connectors, then reload this page.';
+  return explain(e);
+}
+
 function tell(e) {
   state.msg = explain(e, val('plan') ? ' Showing the last data this page loaded.' : '');
 }
@@ -283,7 +292,7 @@ async function load() {
 let counting = false;
 async function loadGame() {
   if (counting) return;
-  counting = true; state.counting = true; emit();
+  counting = true; state.counting = true; state.gameError = null; emit();
   const good = val('game') && val('game').caught_up ? data.game : null;
   try {
     for (let i = 0; i < 12; i++) {
@@ -292,7 +301,10 @@ async function loadGame() {
       if (val('game').caught_up) break;
       emit();
     }
-  } catch (e) { /* the level waits; the day doesn't */ }
+  } catch (e) {
+    // The level waits; the day doesn't. Keep the reason for Stats to show.
+    state.gameError = gameReason(e && e.code ? e : { code: 'upstream_error', message: String(e) });
+  }
   if (good && !(val('game') && val('game').caught_up)) { data.game = good; save('game', good); }
   counting = false; state.counting = false; emit();
 }
