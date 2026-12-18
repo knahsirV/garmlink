@@ -283,6 +283,22 @@ def easy_hr_cap(markdown: str) -> int | None:
     return None
 
 
+def milestones(markdown: str) -> list[dict]:
+    """The Milestones table: one row per milestone, with its phase and the
+    reading that proves it. Read only here; the app gets it from get_game."""
+    table = find_table(read_tables(markdown), "phase", "milestone", "measure")
+    return [
+        {"phase": r["phase"], "milestone": r["milestone"], "measure": r["measure"]}
+        for r in (table["rows"] if table else []) if r.get("milestone")
+    ]
+
+
+def current_phase(markdown: str) -> str | None:
+    """The roadmap's first phase, which the app marks as now."""
+    table = find_table(read_tables(markdown), "phase", "target", "timing")
+    return table["rows"][0]["phase"] if table and table["rows"] else None
+
+
 # ---------------------------------------------------------------------------
 # Planned against done
 # ---------------------------------------------------------------------------

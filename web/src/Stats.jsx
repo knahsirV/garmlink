@@ -1,9 +1,11 @@
+import { Fragment } from 'react';
 // Stats: the athlete's numbers as tiles, and the road to the Ironman.
 // The level and XP join this screen with the game layer.
 import { findTable, tableRows } from '../plan-lib/plan.js';
 import { tableHeaders } from '../plan-lib/markdown.js';
 import { Dot } from './ui.jsx';
 import { Header } from './Header.jsx';
+import { Dropped, LevelRing, Milestones } from './Game.jsx';
 import { PROGRESS, failed, getPlan, mi, val } from './store.js';
 
 const time = s => s ? s.replace(/^0:/, '') : '–';
@@ -46,7 +48,8 @@ function Road() {
       <ol className="road">
         {rows.map((r, i) => {
           const year = (r.when.match(/\b20\d\d\b/g) || []).pop();
-          return <li key={r.name} className={'leg' + (i === 0 ? ' now' : '')}><span className="pt" /><span className="nm">{r.name}</span><span className="yr">{i === 0 ? 'NOW' : year || ''}</span></li>;
+          const cls = ['leg', i === 0 && 'now first', i === rows.length - 1 && 'last'].filter(Boolean).join(' ');
+          return <Fragment key={r.name}><li className={cls}><span className="pt" /><span className="nm">{r.name}</span><span className="yr">{i === 0 ? 'NOW' : year || ''}</span></li><Milestones phase={r.name} now={i === 0} /></Fragment>;
         })}
       </ol>
     </>
@@ -58,6 +61,7 @@ export default function Stats() {
   return (
     <div className="scroll">
       <Header />
+      <LevelRing />
       <div className="tiles">
         {v && <Miles v={v} />}
         {f && <Tile label="Long run" value={f.longest_mi ? f.longest_mi : '–'} change={f.next_session_ceiling_mi ? `next up to ${mi(f.next_session_ceiling_mi)} mi` : `last ${f.days} days`} />}
@@ -66,6 +70,7 @@ export default function Stats() {
       </div>
       {missing.length > 0 && <p className="foot" role="status">{missing.some(k => failed[k]) ? "Some stats didn't load. Tap the date at the top to try again." : 'Loading stats from Garmin…'}</p>}
       <Road />
+      <Dropped />
     </div>
   );
 }

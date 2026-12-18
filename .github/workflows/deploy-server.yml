@@ -134,6 +134,13 @@ jobs:
           ALLOW_UNAUTHENTICATED: '1'
         run: python tests/test_checkins.py
 
+      # Offline: the plan, Garmin and recovery are faked; in-memory stores stand in for Firestore.
+      - name: The training game
+        env:
+          GARMIN_EMAIL: test@example.invalid
+          ALLOW_UNAUTHENTICATED: '1'
+        run: python tests/test_game.py
+
       # Offline: an in-memory store stands in for Firestore.
       - name: The plan in Firestore — versions, frozen days, atomic writes
         env:

@@ -6,6 +6,7 @@ import { Header } from './Header.jsx';
 import { AnalyzeLink } from './Analysis.jsx';
 import { EaseButton } from './Ease.jsx';
 import { SavedNote } from './Change.jsx';
+import { GameUpdate, checkinXp } from './Game.jsx';
 import { logged, openCheckin } from './checkin.js';
 import { add, fmt, load, startChange, state, today, val } from './store.js';
 
@@ -23,7 +24,7 @@ function AfterCheckin({ t, primary }) {
   if (!a) return null;
   if (logged(t, today(), 'after').length) return <Note icon="check">Pain check-in logged</Note>;
   const open = () => openCheckin({ moment: 'after', about: [dayLabel(today()), facts(a) || a.name].filter(Boolean).join(' · '), activity_id: a.activity_id || a.id, watch: watchSaid(a) });
-  return primary ? <Pill icon="check" onClick={open}>Log how it felt</Pill> : <Link icon="check" onClick={open}>Log how it felt</Link>;
+  return primary ? <Pill icon="check" onClick={open}>Log how it felt{checkinXp()}</Pill> : <Link icon="check" onClick={open}>Log how it felt</Link>;
 }
 
 // The morning after a session: ask again, once.
@@ -130,6 +131,7 @@ export default function Now() {
     <div className="scroll">
       <Header />
       <SavedNote />
+      <GameUpdate />
       {state.msg && <Note icon="warn" err>{state.msg}</Note>}
       {done ? <Done t={t} /> : (
         <>

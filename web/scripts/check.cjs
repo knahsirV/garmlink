@@ -29,10 +29,13 @@ const CASES = [
   ['easy', 390, 'light', 'easy', [], 'Your watch still has Quality Run - 6mi'], ['ease-preview', 390, 'light', 'easy', ease, 'Quality Run - 6mi', 0],
   ['eased', 390, 'light', 'easy', put, 'is on your watch', 1], ['ease-refused', 390, 'light', 'easy_refuse', put, "Didn't reach your watch", 1],
   ['ease-lost', 390, 'light', 'easy_lost', put, 'may or may not be on your watch', 1],
-  ['checkin', 390, 'light', 'ok', hurt, 'Changes how I run', 0], ['checkin-logged', 390, 'light', 'ok', [...hurt, 'text="Log it"'], "Today's call turns easy", 1],
-  ['checkin-none', 390, 'light', 'ok', [...morning, '.sheet button:has-text("None")', 'text="Log it"'], 'Check-in logged', 1],
-  ['checkin-refused', 390, 'light', 'checkin_refuse', [...morning, '.sheet button:has-text("None")', 'text="Log it"'], 'Nothing was saved', 1],
+  ['checkin', 390, 'light', 'ok', hurt, 'Changes how I run', 0], ['checkin-logged', 390, 'light', 'ok', [...hurt, '.sheet button.pill:has-text("Log it")'], "Today's call turns easy", 1],
+  ['checkin-none', 390, 'light', 'ok', [...morning, '.sheet button:has-text("None")', '.sheet button.pill:has-text("Log it")'], 'Check-in logged', 1],
+  ['checkin-refused', 390, 'light', 'checkin_refuse', [...morning, '.sheet button:has-text("None")', '.sheet button.pill:has-text("Log it")'], 'Nothing was saved', 1],
   ['done', 390, 'light', 'done', [], 'Log how it felt', 0],
+  ['level', 390, 'light', 'ok', [tab('Stats')], '78 XP to 8', 0], ['level-counting', 390, 'light', 'counting', [tab('Stats')], '6 of 20 weeks', 0],
+  ['update', 390, 'light', 'ok', [], 'clears Saturday if recovery holds', 0], ['update-next', 390, 'light', 'ok', ['button.update'], '4 weeks over 15 mi', 0],
+  ['foul', 390, 'light', 'foul', [], 'bonus void', 0],
   ['analysis-no-claude', 390, 'light', 'claude_down', analyze, "Claude couldn't answer", 0], ['no-sample', 390, 'light', 'no_sample', [tab('Week'), '.cal button:nth-of-type(2)'], 'Run — Easy 3mi', 0]
 ];
 
@@ -63,6 +66,8 @@ const CASES = [
         }
         if (tool === 'get_today' && mode === 'done') return { ...data.get_today, done_today: [{ planned: data.get_today.planned.session, status: 'done',
           actual: { activity_id: 7, sport: 'strength', name: 'Posterior Chain Strength', duration_min: 58, avg_hr: 104, feel: 'normal', effort_label: 'moderate' } }] };
+        if (tool === 'get_game' && mode === 'counting') return data['get_game:counting'];
+        if (tool === 'get_game' && mode === 'foul') return { ...data.get_game, recent: data.get_game.recent.filter(e => e.date === '2026-12-09') };
         if (tool === 'apply_eased_run') {
           window.writes++;
           if (mode === 'easy_refuse') return { error: 'Garmin did not save the eased workout (RuntimeError). Nothing was changed.' };

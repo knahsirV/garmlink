@@ -37,6 +37,7 @@ from .tools.ease import mcp as ease_mcp
 from .tools.today import mcp as today_mcp
 from .tools.analyses import mcp as analyses_mcp
 from .tools.checkins import mcp as checkins_mcp
+from .tools.game import mcp as game_mcp
 from .tools.plan import has_write_token, mcp as plan_mcp
 from .prompts import mcp as coaching_mcp
 
@@ -188,6 +189,10 @@ it with `save_pain_checkin`. `get_today` reads recent check-ins into the call: 4
 or more, or the same spot two days running, makes it easy, and 7 or more makes
 it rest. Read `get_pain_checkins` before judging soreness or progressing.
 
+**The training game is `get_game`:** level, XP, records, bonuses, fouls and the
+plan's milestones, worked out from history. Following the call earns the same
+whatever it says; never suggest training beyond a call to earn XP.
+
 **Garmin does not go back forever.** It holds nothing from before the device was
 first used, and answers a longer lookback with less data rather than an error, so
 a rate computed over a window that reaches too far back is confidently wrong and
@@ -255,6 +260,8 @@ mcp.mount(plan_mcp)
 mcp.mount(analyses_mcp)
 # Pain check-ins: the one record of how the body feels. get_today reads them.
 mcp.mount(checkins_mcp)
+# The training game: level, XP, records, bonuses, fouls, milestones, from history.
+mcp.mount(game_mcp)
 
 # Coaching workflows, exposed as MCP prompts rather than tools.
 mcp.mount(coaching_mcp)

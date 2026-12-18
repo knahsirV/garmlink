@@ -653,5 +653,128 @@
  "save_pain_checkin": {
   "id": "0f3a",
   "saved": "2026-12-16T18:31:00+00:00"
+ },
+ "get_game": {
+  "since": "2026-08-03",
+  "caught_up": true,
+  "weeks_counted": 20,
+  "weeks_total": 20,
+  "level": 7,
+  "xp": 1012,
+  "into_level": 92,
+  "to_next": 78,
+  "level_size": 170,
+  "this_week": {
+   "xp": 45,
+   "by_source": {
+    "followed": 40,
+    "checkin": 5
+   }
+  },
+  "today": [],
+  "recent": [
+   {
+    "date": "2026-12-15",
+    "kind": "bonus",
+    "xp": 10,
+    "text": "0.6 mi past the planned 3",
+    "status": "pending",
+    "clears": "2026-12-19"
+   },
+   {
+    "date": "2026-12-12",
+    "kind": "milestone",
+    "xp": 100,
+    "text": "Milestone: Long run 6 mi",
+    "milestone": "Long run 6 mi"
+   },
+   {
+    "date": "2026-12-09",
+    "kind": "foul",
+    "xp": -20,
+    "text": "Foul: Unplanned City Running",
+    "evidence": [
+     "Then 2 mornings of low recovery"
+    ]
+   },
+   {
+    "date": "2026-12-09",
+    "kind": "bonus",
+    "xp": 0,
+    "voided": 10,
+    "text": "Unplanned City Running",
+    "status": "foul",
+    "evidence": [
+     "Then 2 mornings of low recovery"
+    ]
+   }
+  ],
+  "pending": [
+   {
+    "date": "2026-12-15",
+    "kind": "bonus",
+    "xp": 10,
+    "text": "0.6 mi past the planned 3",
+    "status": "pending",
+    "clears": "2026-12-19"
+   }
+  ],
+  "records": {
+   "run_mi": {
+    "value": 7.1,
+    "date": "2026-12-05"
+   },
+   "ride_mi": {
+    "value": 18.4,
+    "date": "2026-10-11"
+   }
+  },
+  "milestones": [
+   {
+    "phase": "Rebuild base",
+    "milestone": "Long run 6 mi",
+    "measure": "Long run 6 mi",
+    "status": "earned",
+    "date": "2026-12-12"
+   },
+   {
+    "phase": "Rebuild base",
+    "milestone": "4 weeks over 15 mi",
+    "measure": "4 weeks over 15 mi",
+    "status": "next"
+   },
+   {
+    "phase": "Rebuild base",
+    "milestone": "Long run 10 mi",
+    "measure": "Long run 10 mi",
+    "status": "locked"
+   },
+   {
+    "phase": "NYRR 9+1",
+    "milestone": "Long run 13 mi",
+    "measure": "Long run 13 mi",
+    "status": "locked"
+   }
+  ],
+  "rules": {
+   "followed": 20,
+   "checkin": 5,
+   "record": 40,
+   "milestone": 100,
+   "foul": 20,
+   "bonus": "10 a mile past the call, at most 30"
+  }
+ },
+ "get_game:counting": {
+  "since": "2026-08-03",
+  "caught_up": false,
+  "weeks_counted": 6,
+  "weeks_total": 20,
+  "level": 2,
+  "xp": 140,
+  "into_level": 30,
+  "to_next": 90,
+  "level_size": 120,
+  "note": "Still counting the history. Call again; these totals are partial."
  }
 }

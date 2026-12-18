@@ -421,3 +421,35 @@
 - Decided by: Claude default
 - Why: The mockup's "+5 XP" and "bonus becomes a foul" lines describe a game that does not exist yet. Showing them would promise points nothing records. They return with the game layer.
 - Rests on: visual-training-today.html, Pain check-in
+
+## 2026-12-18 · The game's starting XP table
+- Decided by: Claude default, from the table offered to the designer; the principle is the designer's ("if we overachieve without sacrificing our performance, that should be bonus points")
+- Why: Small, even numbers keep the sources comparable. Call followed +20, check-in +5 (two a day at most), record +40, milestone +100. A bonus is +10 a mile past the call, or +10 for a session beyond it, at most +30. A foul voids the bonus and costs −20. A level takes 100 XP plus 10 for each level already reached. All live in `garmlink/server/src/garmlink/game.py`.
+- Rejected: XP that scales with distance or duration, which pays volume rather than following the call.
+- Rests on: Designer's answer, 2026-12-17
+
+## 2026-12-18 · A bonus on a day the call was not followed is capped at +10
+- Decided by: Claude default
+- Why: Ten miles on a rest call would otherwise earn a +30 bonus against +20 for resting, so overriding the call would pay more than following it, the review's first major finding.
+- Rests on: evaluation-training-today-redesign.md, first Major finding
+
+## 2026-12-18 · A bonus clears or fouls by three mornings, the next key run and pain
+- Decided by: the designer (the triggers); the thresholds are Claude defaults
+- Why: Two of the three mornings after with an easy or rest call, the next quality or long run missed or cut short, or a pain check-in of 4 or more within two days, each make a foul. With none of them, the bonus clears on the fourth day.
+- Rests on: decisions.md, "Going beyond the call earns a pending bonus"
+
+## 2026-12-18 · Records count after four weeks of history, and milestones read only results that stood
+- Decided by: Claude default
+- Why: Without a baseline every early session would be a record. A record set beyond the call stands or falls with its bonus, and a milestone is earned only from activities whose bonus cleared, so overreach can't pay through a milestone.
+- Rests on: brief-training-today-redesign.md, "Reward capability, never attendance"
+
+## 2026-12-18 · Settled weeks are kept in Firestore beside the check-ins, not in the page
+- Decided by: Claude default (supersedes "the page keeps the summary of every finished week")
+- Why: Saved analyses and check-ins already live behind Garmlink, so the game can be read from a chat too. A week is kept once its last bonus window and the key session after it are past, so it never changes. The summaries are a cache keyed by a rules version, so a rule change judges every week again. Recovery is fetched only for days with training or a missed session, and for the mornings after a bonus. A long history is counted three weeks a call, and the page asks again until it has caught up.
+- Rejected: the page's localStorage, which a chat can't read and a new device starts empty; working out every week on every load, which costs Garmin hundreds of calls.
+- Rests on: evaluation-training-today-redesign.md, "Working out XP from history"
+
+## 2026-12-18 · One update at a time on Now, remembered as seen on this device
+- Decided by: Claude default, from the journey ("only one update shows at the top of Now at a time")
+- Why: Tapping an update files it and opens Stats. A foul stands in for the bonus it voided, so the athlete reads one fact, not two. Which updates were seen is kept in this device's localStorage, like the page's last answers; another device shows them once more.
+- Rests on: journey-training-today.md, screen 3

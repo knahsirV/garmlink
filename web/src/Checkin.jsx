@@ -4,6 +4,7 @@ import { Icon } from './icons.jsx';
 import { Bullets, Link, Note, Pill, Sheet } from './ui.jsx';
 import { PAIN_EASY, PAIN_REST, PLACES, SIDES, WORDS, change, closeCheckin, logIt, ready, sameSpot } from './checkin.js';
 import { state, val } from './store.js';
+import { checkinXp, pendingToday } from './Game.jsx';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -44,7 +45,7 @@ function HeadsUp({ c }) {
   if (!bad && !twice) return null;
   return (
     <div className="heads"><span className="label">{bad ? 'At this level or worse' : 'Same spot as yesterday'}</span>
-      <Bullets items={[`${when} turns ${rest ? 'rest' : 'easy'}`]} />
+      <Bullets items={[`${when} turns ${rest ? 'rest' : 'easy'}`, ...(bad && c.moment === 'after' ? pendingToday().flatMap(p => [`Today's +${p.xp} XP bonus becomes a foul`, 'Same cost as if the data caught it']) : [])]} />
     </div>
   );
 }
@@ -81,7 +82,7 @@ export function CheckinSheet() {
             <textarea id="checkin-note" className="notefield" rows={3} maxLength={300} disabled={working} value={c.note} onChange={e => change({ note: e.target.value })} /></div>
         : <Link disabled={working} onClick={() => change({ noting: true })}>Add a note</Link>}
       {c.error && <Note icon="warn" err>{c.error}</Note>}
-      <Pill icon="check" disabled={working || !ready(c)} onClick={logIt}>{working ? 'Saving…' : 'Log it'}</Pill>
+      <Pill icon="check" disabled={working || !ready(c)} onClick={logIt}>{working ? 'Saving…' : <>Log it{checkinXp()}</>}</Pill>
     </Sheet>
   );
 }

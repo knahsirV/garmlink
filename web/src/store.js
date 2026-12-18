@@ -28,7 +28,8 @@ const CALLS = {
   today: () => ['get_today', { date_str: today() }],
   volume: () => ['get_session_counts', { days: 90 }],
   fitness: () => ['get_progression_check', {}],
-  sleep: () => ['get_recovery_trend', { days: 14 }]
+  sleep: () => ['get_recovery_trend', { days: 14 }],
+  game: () => ['get_game', {}]
 };
 const PROGRESS = ['volume', 'fitness', 'sleep'];
 const weekKey = monday => 'week:' + monday;
@@ -273,6 +274,27 @@ async function load() {
     state.msg = null;
   } catch (e) { fail(e); render(); }
   busy = false; state.busy = false; emit();
+  if (mcp) loadGame();
+}
+
+// The game, after the day has drawn. A long history is counted a few weeks a
+// call, so it asks again until Garmlink says it has caught up. A failure leaves
+// the last level shown and never takes the day's screen with it.
+let counting = false;
+async function loadGame() {
+  if (counting) return;
+  counting = true; state.counting = true; emit();
+  const good = val('game') && val('game').caught_up ? data.game : null;
+  try {
+    for (let i = 0; i < 12; i++) {
+      if (data.game) data.game.at = 0;
+      await get('game');
+      if (val('game').caught_up) break;
+      emit();
+    }
+  } catch (e) { /* the level waits; the day doesn't */ }
+  if (good && !(val('game') && val('game').caught_up)) { data.game = good; save('game', good); }
+  counting = false; state.counting = false; emit();
 }
 
 
@@ -321,4 +343,4 @@ export function boot() {
   load();
 }
 
-export { refresh, tool, explain, emit, LOST, NOT_SENT, state, val, week, weekKey, failed, PROGRESS, today, add, day, mondayOf, gap, fmt, short, mi, cap, sessionsOn, plannedText, plannedMiles, runs, isoMonday, withoutSnapshot, canMove, startChange, setChange, preview, apply, load, primaryFamily };
+export { loadGame, refresh, tool, explain, emit, LOST, NOT_SENT, state, val, week, weekKey, failed, PROGRESS, today, add, day, mondayOf, gap, fmt, short, mi, cap, sessionsOn, plannedText, plannedMiles, runs, isoMonday, withoutSnapshot, canMove, startChange, setChange, preview, apply, load, primaryFamily };

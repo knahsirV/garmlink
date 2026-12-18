@@ -40,6 +40,7 @@ GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_ease.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_plan_store.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_analyses.py
 GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_checkins.py
+GARMIN_EMAIL=x@y.z ALLOW_UNAUTHENTICATED=1 .venv/bin/python tests/test_game.py
 ```
 
 Real tokens in `~/.garminconnect` mean a careless test client hits the **live**
@@ -131,6 +132,15 @@ checking CI + the Docker image (both 3.12).
   the same spot two days running, makes it easy; 7 or more, rest). Pain is in no
   Garmin reading, so this is its only record. Every argument but the date and
   moment is opaque in the log.
+- `game.py` — the training game's rules, pure: XP for following the call (the
+  same for train, easy or rest), a pending bonus for going beyond it that clears
+  or turns into a foul over the next three mornings, records, milestone measures
+  and the level. The header docstring says why each rule is shaped as it is.
+- `tools/game.py` — `get_game`: judges each week from the plan as it stood,
+  Garmin, that morning's recovery call and the pain check-ins, and keeps each
+  settled week in Firestore (`game_weeks`), a cache keyed by `RULES_VERSION`.
+  Recovery is fetched only for days it changes. The plan's Milestones table
+  (Phase, Milestone, Measure) is read here only, in `schedule.milestones`.
 - `auth_provider.py` / `auth.py` / `tokens.py` — GitHub OAuth for connector
   users; Garmin token storage (Firestore in prod, file locally).
 
