@@ -6,6 +6,7 @@ One athlete's endurance training system, in one repo:
 |---|---|---|
 | `server/` | The Garmlink MCP server (Python 3.12, FastMCP). Garmin data, the coaching tools, and every read and write of the training plan. | Cloud Run, on push to `main` touching `server/**` (`deploy-server.yml`) |
 | `web/` | Source of the "Training today" claude.ai artifact (React, Parcel). Reads and writes only through the Garmlink connector. | A claude.ai artifact, published by Claude from `web/dist/training-today.html`. CI only builds it (`web.yml`) |
+| `widget/` | A Home Screen widget for the Scripting iOS app: today's call, drawn like the artifact's Now screen. It signs in to the server as its own OAuth client and calls only `get_today`. A tap opens the artifact | Copied into Scripting by hand (`widget/README.md`) |
 
 Each folder has its own instructions: `server/CLAUDE.md` and `web/README.md`.
 Run each folder's commands from inside it.
