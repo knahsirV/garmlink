@@ -7,6 +7,9 @@ import { CheckinSheet } from './Checkin.jsx';
 import Now from './Now.jsx';
 import Stats from './Stats.jsx';
 import Week from './Week.jsx';
+import { LevelPill } from './Game.jsx';
+import { When } from './Header.jsx';
+import { Desk, useWide } from './desk.js';
 import { getPlan, mondayOf, set, show, snapshot, state, subscribe, today } from './store.js';
 
 const VIEWS = { Now: [Now, 'now'], Week: [Week, 'week'], Stats: [Stats, 'stats'] };
@@ -19,7 +22,36 @@ export default function App() {
     show(k);
   };
   // Until the plan arrives only Now can draw: its loading and failure states.
-  const Shown = getPlan() ? View : Now;
+  const Shown = getPlan() ? View : Now, wide = useWide();
+  const sheets = <><ChangeSheet /><AnalysisSheet /><EaseSheet /><CheckinSheet /></>;
+  if (wide) {
+    // The laptop: one bar on top, Now and Week side by side, Stats across the width.
+    const plan = tab === 'Stats' ? 'Stats' : 'Plan';
+    const DESK_TABS = [['Plan', 'Now & Week', 'now'], ['Stats', 'Stats', 'stats']];
+    return (
+      <Desk.Provider value={true}>
+        <div className="app desk">
+          <div className="wrap">
+            <header className="bar">
+              <span className="brand">Training today</span>
+              <nav className="tabs" role="tablist" aria-label="Views">
+                {DESK_TABS.map(([k, name, icon]) => (
+                  <button key={k} type="button" role="tab" aria-selected={k === plan} aria-controls="panel" onClick={() => go(k === 'Plan' ? 'Now' : k)}><Icon name={icon} size={18} />{name}</button>
+                ))}
+              </nav>
+              <div className="right"><When bare /><LevelPill /></div>
+            </header>
+            <main id="panel" role="tabpanel" aria-label={plan === 'Plan' ? 'Now and Week' : 'Stats'}>
+              {plan === 'Plan' && getPlan()
+                ? <div className="cols"><section className="col" aria-label="Now"><Now /></section><section className="col" aria-label="Week"><Week /></section></div>
+                : <Shown />}
+            </main>
+          </div>
+          {sheets}
+        </div>
+      </Desk.Provider>
+    );
+  }
   return (
     <div className="app">
       <main id="panel" role="tabpanel" aria-label={tab}><Shown /></main>
@@ -28,10 +60,7 @@ export default function App() {
           <button key={k} type="button" role="tab" aria-selected={k === tab} aria-controls="panel" onClick={() => go(k)}><Icon name={icon} size={18} />{k}</button>
         ))}
       </nav>
-      <ChangeSheet />
-      <AnalysisSheet />
-      <EaseSheet />
-      <CheckinSheet />
+      {sheets}
     </div>
   );
 }

@@ -316,7 +316,7 @@ export function show(tab) {
   if (state.tab === 'Stats') want(PROGRESS.filter(k => !fresh(k)));
   emit(); window.scrollTo(0, 0);
 }
-export function openDay(date) { state.day = date; want([weekKey(mondayOf(date))]); emit(); }
+export function openDay(date) { state.day = date; state.picked = true; want([weekKey(mondayOf(date))]); emit(); }
 export function openWeek(monday) { state.week = monday; want([weekKey(monday)]); emit(); }
 export const updatedAt = () => data.today && data.today.at || data.plan && data.plan.at;
 export const getPlan = () => plan;

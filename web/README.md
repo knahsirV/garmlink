@@ -26,6 +26,7 @@ for a run analysis. Declare a new tool before publishing the code that calls it.
 | `src/Now.jsx`, `Week.jsx`, `Stats.jsx` | One per tab |
 | `src/Change.jsx` | Move or skip as a sheet: choose, check, save |
 | `src/ease.js`, `Ease.jsx` | Keep it easy: the eased run's preview, then the plan, log and watch written once |
+| `src/desk.js` | The laptop layout, from 1024px: `App.jsx` draws one top bar, Now and Week side by side, and Stats across the width. Screens read `useDesk()` to leave out what the bar already shows |
 | `src/Game.jsx` | The game: the level pill in every header, one unseen update at a time on Now (seen ones are remembered on this device), the level ring and this week's XP by source on Stats, and milestones under each roadmap phase. `get_game` works it all out; the store asks again until it has caught up on the history |
 | `src/checkin.js`, `Checkin.jsx` | Pain check-ins after a session and the next morning: any pain, where, which side, and how bad in words, saved once. `get_today` returns the recent ones and has already turned the call easy for a bad report |
 | `src/analysis.js`, `Analysis.jsx` | Analyze this run: gathers the run from Garmlink, asks Claude, saves the analysis once |

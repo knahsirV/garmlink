@@ -5,6 +5,7 @@ import { Header } from './Header.jsx';
 import { AnalyzeLink } from './Analysis.jsx';
 import { Fragment } from 'react';
 import { SavedNote } from './Change.jsx';
+import { useDesk } from './desk.js';
 import { add, day, failed, fmt, gap, getPlan, mi, mondayOf, openDay, openWeek, plannedMiles, plannedText, primaryFamily, runs, sessionsOn, short, startChange, state, today, week, weekKey } from './store.js';
 
 const FAMILY_ICON = { run: 'run', strength: 'lift', swim: 'swim', bike: 'bike', mobility: 'mobility' };
@@ -19,9 +20,11 @@ function said(list) {
 }
 const finished = s => s.status === 'done' || s.status === 'moved';
 
-function tag(list, date, now) {
-  if (!list.length) return (date >= now && plannedText(date)) ? '' : 'REST';
+function tag(list, date, now, desk) {
+  if (!list.length) return desk ? (date >= now && plannedText(date)) || 'Rest' : (date >= now && plannedText(date)) ? '' : 'REST';
   const s = list[0], fam = primaryFamily(s.planned);
+  // The laptop has room to name the session: "Easy 3mi", "Posterior Chain".
+  if (desk) return s.planned.replace(/^[^:—–]+[:—–]\s*/, '').replace(/\s*\(optional\)/i, '');
   return fam === 'run' && s.planned_mi ? s.planned_mi + ' MI' : SHORT[fam] || '';
 }
 
@@ -33,9 +36,10 @@ function status(list, extra, date, now) {
 }
 
 function Day({ date }) {
-  const now = today(), { list, extra } = sessionsOn(date);
+  const now = today(), { list, extra } = sessionsOn(date), desk = useDesk();
   const open = list.filter(s => s.status === 'to do' && date >= now);
-  return (
+  const move = open.length > 0 && <Pill icon="move" ghost={desk} onClick={() => startChange(open[0].planned, date)}>Move or skip {fmt(date, { weekday: 'long' })}</Pill>;
+  const cards = (
     <>
       {list.map((s, i) => {
         const fam = primaryFamily(s.planned), a = s.actual;
@@ -53,16 +57,19 @@ function Day({ date }) {
       })}
       {extra.map((a, i) => <Fragment key={'x' + i}><div className="card"><div className="label"><Icon name={SPORT_ICON[a.sport] || 'check'} size={16} />Not in the plan</div><div className="big">{a.name}</div></div><AnalyzeLink run={a} date={date} /></Fragment>)}
       {!list.length && !extra.length && <div className="card"><div className="label">{fmt(date, { weekday: 'long' })}</div><div className="big">{(date >= now && plannedText(date)) || 'Rest'}</div></div>}
-      {open.length > 0 && <Pill icon="move" onClick={() => startChange(open[0].planned, date)}>Move or skip {fmt(date, { weekday: 'long' })}</Pill>}
     </>
   );
+  // On the laptop the day's card and its one action sit side by side.
+  return desk ? <div className="split"><div className="stack">{cards}</div>{move}</div> : <>{cards}{move}</>;
 }
 
 export default function Week() {
-  const monday = state.week, now = today(), here = mondayOf(now), w = week(monday), off = gap(here, monday) / 7, race = getPlan().race;
+  const desk = useDesk(), monday = state.week, now = today(), here = mondayOf(now), w = week(monday), off = gap(here, monday) / 7, race = getPlan().race;
   const name = off === 0 ? 'This week' : off === -1 ? 'Last week' : off === 1 ? 'Next week' : 'Week of ' + short(monday);
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => add(monday, i));
-  const chosen = days.includes(state.day) ? state.day : days.includes(now) ? now : days[0];
+  // On the laptop Now already shows today, so the week opens on the next planned day.
+  const next = desk && !state.picked && state.day === now && days.find(d => d > now && sessionsOn(d).list.length);
+  const chosen = next || (days.includes(state.day) ? state.day : days.includes(now) ? now : days[0]);
   const ahead = days.filter(d => d >= now).flatMap(d => sessionsOn(d).list.filter(s => s.status === 'to do'));
   const leftMi = mi(ahead.reduce((n, s) => n + (s.planned_mi || 0), 0));
   const runsLeft = ahead.filter(s => primaryFamily(s.planned) === 'run').length, others = ahead.filter(s => primaryFamily(s.planned) !== 'run');
@@ -73,7 +80,7 @@ export default function Week() {
   return (
     <div className="scroll">
       <Header />
-      <SavedNote />
+      {!desk && <SavedNote />}
       <div className="weekhdr">
         <button type="button" className="chev" aria-label="Previous week" onClick={() => openWeek(add(monday, -7))}><Icon name="back" size={16} /></button>
         <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 600 }}>{name}</div><div className="label">{short(monday)} – {fmt(add(monday, 6), { day: 'numeric' })}</div></div>
@@ -94,7 +101,7 @@ export default function Week() {
                 <button key={date} type="button" className={'cd' + (date === chosen ? ' sel' : '') + (date === now ? ' today' : '')} aria-pressed={date === chosen} onClick={() => openDay(date)}
                   aria-label={fmt(date, { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + (list.map(s => s.planned + ', ' + s.status).join('; ') || 'rest')}>
                   <span className="label">{fmt(date, { weekday: 'narrow' })}</span><span className="n">{day(date).getDate()}</span>
-                  <span className={'st ' + st} /><span className="a">{tag(list, date, now)}</span>
+                  <span className={'st ' + st} /><span className="a">{tag(list, date, now, desk)}</span>
                 </button>
               );
             })}

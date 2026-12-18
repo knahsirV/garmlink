@@ -251,3 +251,23 @@ ol.steps,ol.road{list-style:none}
 .lvl-sub{font-size:13px;color:var(--ink2);margin-top:4px}
 .lvl-from{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink2)}
 .sub-ms .xpg{font-size:12px}
+/* laptop: design/visual-training-today.html, "Laptop". One bar on top, Now (400px)
+   and Week side by side, Stats across the width. */
+.desk .wrap{max-width:1280px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 40px 48px;display:flex;flex-direction:column;gap:28px}
+.desk .bar{display:flex;align-items:center;gap:24px}
+.desk .bar .brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
+.desk .bar .tabs{position:static;transform:none}
+.desk .bar .right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.desk .bar .when{display:flex;align-items:center;gap:8px}
+.desk .scroll{max-width:none;margin:0;min-height:0;padding:0}
+.desk .cols{display:grid;grid-template-columns:400px 1fr;gap:48px;align-items:start}
+.desk .col{min-width:0}
+.desk .cal{gap:8px}
+.desk .cd{align-items:flex-start;padding:14px 14px 16px;gap:10px}
+.desk .cd .a{text-align:left;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;letter-spacing:0;color:var(--ink);line-height:1.3}
+.desk .cd .n{font-size:20px}
+.desk .tiles{grid-template-columns:repeat(4,1fr)}
+.desk .sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:32px;border:1px solid var(--frost-edge)}
+.desk .split{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:end}
+.desk .split .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.desk .sheet .handle{display:none}

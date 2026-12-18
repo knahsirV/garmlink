@@ -453,3 +453,14 @@
 - Decided by: Claude default, from the journey ("only one update shows at the top of Now at a time")
 - Why: Tapping an update files it and opens Stats. A foul stands in for the bonus it voided, so the athlete reads one fact, not two. Which updates were seen is kept in this device's localStorage, like the page's last answers; another device shows them once more.
 - Rests on: journey-training-today.md, screen 3
+
+## 2026-12-18 · The laptop layout starts at 1024px, and its bar has two tabs, Now & Week and Stats
+- Decided by: Claude default
+- Why: Now and Week share one screen on the laptop, so a third tab would open the same screen as another. Below 1024px, including the narrow panel beside a Claude chat, the phone layout stays.
+- Rejected: Three tabs as drawn in the mockup, where Now and Week would both open the two columns. The side rail named in the journey, which the mockup replaced with a top bar.
+- Rests on: journey-training-today.md, User Context & Variations; visual-training-today.html, Laptop
+
+## 2026-12-18 · On the laptop the Week column opens on the next planned day
+- Decided by: Claude default
+- Why: The Now column already shows today's session, so opening Week on today would show it twice. A day the athlete picks stays picked.
+- Rests on: visual-training-today.html, Laptop (Saturday selected beside Thursday's Now)
