@@ -7,12 +7,12 @@
 // content token is ever modified: rows this panel wants highlighted are
 // recorded as indices in `marks`, which src/render/blocks.js applies when it
 // renders the table. That is why this no longer has to run before the renderer.
-import { plainText, tableHeaders } from '../markdown.js';
+import { plainText, tableHeaders } from '../markdown.ts';
 import {
   DAY, midnight, findTable, tableRows, datedRows, isRaceRow, currentRow,
   currentBlockWeek, familyOf, primaryFamily, matchMobility, mobilityRows,
   sessionDetails, libraryDetails, datedSession, scopedList, blockScope, listItemTexts
-} from '../plan.js';
+} from '../plan.ts';
 import { el, inlineToNodes, inlineInto } from './dom.js';
 
 const WEEK = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];

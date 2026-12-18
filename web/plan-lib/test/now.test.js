@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { installDOM, serialize } from './dom-shim.js';
 
 installDOM();
-const { tokenize, tableHeaders } = await import('../markdown.js');
-const { findTable, datedRows, tableRows } = await import('../plan.js');
+const { tokenize, tableHeaders } = await import('../markdown.ts');
+const { findTable, datedRows, tableRows } = await import('../plan.ts');
 const { buildNowPanel } = await import('../render/now.js');
 
 const root = new URL('..', import.meta.url).pathname;

@@ -1,7 +1,7 @@
 // Shell assembly: one tab per content file, sections and collapsible cards
 // derived from the headings inside it. Nothing here names a section — a new
 // content/*.md listed in PARTS gets a tab with no other wiring.
-import { plainText } from '../markdown.js';
+import { plainText } from '../markdown.ts';
 import { metricList } from '../metrics.js';
 import { store } from '../store.js';
 import { el, inlineInto } from './dom.js';

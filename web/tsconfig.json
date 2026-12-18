@@ -1,8 +1,17 @@
 {
   "compilerOptions": {
-    "jsx": "react-jsx",
+    "target": "es2022",
     "module": "esnext",
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["svelte"],
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src", "plan-lib/*.ts", "vendor/*.d.ts", "vite.config.ts"]
 }

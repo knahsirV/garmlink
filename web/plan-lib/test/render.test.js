@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installDOM, serialize, serializeAll } from './dom-shim.js';
 
 installDOM();
-const { tokenize } = await import('../markdown.js');
+const { tokenize } = await import('../markdown.ts');
 const { renderTokens, renderTable } = await import('../render/blocks.js');
 const { inlineToNodes } = await import('../render/dom.js');
 

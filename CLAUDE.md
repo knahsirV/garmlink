@@ -5,7 +5,7 @@ One athlete's endurance training system, in one repo:
 | Folder | What it is | Ships as |
 |---|---|---|
 | `server/` | The Garmlink MCP server (Python 3.12, FastMCP). Garmin data, the coaching tools, and every read and write of the training plan. | Cloud Run, on push to `main` touching `server/**` (`deploy-server.yml`) |
-| `web/` | Source of the "Training today" claude.ai artifact (React, Parcel). Reads and writes only through the Garmlink connector. | A claude.ai artifact, published by Claude from `web/dist/training-today.html`. CI only builds it (`web.yml`) |
+| `web/` | Source of the "Training today" claude.ai artifact (Svelte 5, TypeScript, Vite). Reads and writes only through the Garmlink connector. | A claude.ai artifact, published by Claude from `web/dist/training-today.html`. CI only builds it (`web.yml`) |
 | `widget/` | A Home Screen widget for the Scripting iOS app: today's call, drawn like the artifact's Now screen. It signs in to the server as its own OAuth client and calls only `get_today`. A tap opens the artifact | Copied into Scripting by hand (`widget/README.md`) |
 
 Each folder has its own instructions: `server/CLAUDE.md` and `web/README.md`.
@@ -24,7 +24,7 @@ claude.ai chat ─┐
   no credentials; it calls the Garmlink tools its declaration lists, with the
   viewer's own connector sign-in.
 - **The plan's tables are read in two places**, `server/src/garmlink/schedule.py`
-  and `web/plan-lib/plan.js`, both binding tables by column name. Change a
+  and `web/plan-lib/plan.ts`, both binding tables by column name. Change a
   table's columns and both need to change, in the same commit.
 - **The plan document** is three markdown parts (`content/plan.md`,
   `reference.md`, `log.md`), read and written only by

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tokenize, tableHeaders } from '../markdown.js';
-import * as plan from '../plan.js';
+import { tokenize, tableHeaders } from '../markdown.ts';
+import * as plan from '../plan.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 // The live plan stays in training-plan until it moves to Firestore; the

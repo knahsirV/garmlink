@@ -19,7 +19,7 @@ It reads the athlete's own markdown plan against what Garmin says actually happe
 Opened on the phone in the morning, on the phone outdoors just before and after a session (daylight, possibly sweaty hands), on the laptop to plan the week, and inside a Claude chat. Workouts start on the watch, never in the app. Deep analysis and plan rewrites happen in Claude chat.
 
 ## Capabilities and Constraints
-- A claude.ai artifact: one self-contained HTML file (React, Parcel), no backend of its own, no external fonts or assets loaded at runtime.
+- A claude.ai artifact: one self-contained HTML file (Svelte 5 and TypeScript, built by Vite), no backend of its own, no external fonts or assets loaded at runtime.
 - All data through the Garmlink connector; a cold start can take up to a minute; calls can fail on consent or reconnection.
 - Writes (plan changes, watch workouts) are previewed, sent once, never retried automatically.
 - Light theme only (Paper and signal, with a navy-teal sky); the app ignores the system dark setting.
