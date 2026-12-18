@@ -77,7 +77,8 @@ export default function Stats() {
         {v && <Miles v={v} />}
         {f && <LongRun f={f} />}
         {c && <Tile label="VO2max" value={c.vo2max || '–'} change="running" />}
-        {c && <Tile label="5K" value={time(c.predicted_5k)} change={c.predicted_10k ? '10K ' + time(c.predicted_10k) : null} />}
+        {/* Garmin's race predictions, modelled from VO2max: never a time that was run. */}
+        {c && <Tile label="5K · estimate" value={time(c.predicted_5k)} change={c.predicted_10k ? `10K est. ${time(c.predicted_10k)}` : "Garmin's prediction"} />}
       </div>
       {missing.length > 0 && <p className="foot" role="status">{missing.some(k => failed[k]) ? "Some stats didn't load. Tap the date at the top to try again." : 'Loading stats from Garmin…'}</p>}
       <Road />
