@@ -62,7 +62,7 @@ Sizes: 16px in labels and reading lines, 18px in notes, links and tabs, 20px in 
 
 ## Components
 
-- Header: red live dot + mono date and update time; level pill (mono "LV 12" + 9 mini dots).
+- Header: red live dot + mono date and when the data last arrived, always labelled: "THU DEC 17 · UPDATED 10:43", or the date ("UPDATED DEC 16") when it is not from today, and "UPDATING" while it loads. Tapping it refreshes. Level pill (mono "LV 12" + 9 mini dots).
 - Contributor row (Oura): name, mono value, dot meter, one-line note; hairlines between.
 - Card: 24px radius, frosted, mono label, 26px headline.
 - Workout steps: every session card lists its steps or exercises by name, because Garmin does not show exercise names. Each row is a mono step number, the name (14.5px/600), the target on the right in mono ("10 min", "3 × 10 · 35 lb"), and an optional ink2 line under the name ("HR under 150"). Strength rows drop the second line so six exercises fit.
