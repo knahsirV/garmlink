@@ -5,8 +5,8 @@ import { findTable, tableRows } from '../plan-lib/plan.js';
 import { tableHeaders } from '../plan-lib/markdown.js';
 import { Dot } from './ui.jsx';
 import { Header } from './Header.jsx';
-import { Dropped, LevelRing, Milestones } from './Game.jsx';
-import { PROGRESS, failed, getPlan, mi, val } from './store.js';
+import { Dropped, LevelRing, Milestones, game } from './Game.jsx';
+import { PROGRESS, failed, fmt, getPlan, mi, val } from './store.js';
 
 const time = s => s ? s.replace(/^0:/, '') : '–';
 
@@ -24,10 +24,21 @@ const Tile = ({ label, value, change, history }) => (
   <div className="tile">
     <span className="label">{label}</span>
     <Dot>{value}</Dot>
-    {change && <span className="ch">{change}</span>}
+    {[].concat(change || []).map(c => <span key={c} className="ch">{c}</span>)}
     {history && history.length > 1 && <Hist values={history} />}
   </div>
 );
+
+// The longest run of the last 30 days, which sets the next one, and the
+// longest since Garmin's data starts, from the game's records.
+function LongRun({ f }) {
+  const g = game(), best = g && g.records.run_mi;
+  const lines = [best && (best.value > (f.longest_mi || 0)
+    ? `Best ${mi(best.value)} mi · ${fmt(best.date, { month: 'short', day: 'numeric' })}`
+    : 'Your best yet'),
+  f.next_session_ceiling_mi ? `next up to ${mi(f.next_session_ceiling_mi)} mi` : null].filter(Boolean);
+  return <Tile label={`Long run · ${f.days} days`} value={f.longest_mi ? f.longest_mi : '–'} change={lines} />;
+}
 
 function Miles({ v }) {
   const rv = v.running_volume, partial = rv.partial_weeks_not_in_mean || [];
@@ -64,7 +75,7 @@ export default function Stats() {
       <LevelRing />
       <div className="tiles">
         {v && <Miles v={v} />}
-        {f && <Tile label="Long run" value={f.longest_mi ? f.longest_mi : '–'} change={f.next_session_ceiling_mi ? `next up to ${mi(f.next_session_ceiling_mi)} mi` : `last ${f.days} days`} />}
+        {f && <LongRun f={f} />}
         {c && <Tile label="VO2max" value={c.vo2max || '–'} change="running" />}
         {c && <Tile label="5K" value={time(c.predicted_5k)} change={c.predicted_10k ? '10K ' + time(c.predicted_10k) : null} />}
       </div>
