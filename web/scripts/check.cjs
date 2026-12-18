@@ -7,8 +7,7 @@ fs.mkdirSync(shots, { recursive: true });
 const sample = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample.json')));
 const parts = ['plan', 'reference', 'log'].map(n => ({ path: `content/${n}.md`, markdown: fs.readFileSync(path.join(__dirname, 'sample-plan', n + '.md'), 'utf8') }));
 sample.get_training_plan = { ...sample.get_training_plan, parts, markdown: parts.map(p => p.markdown).join('\n\n') };
-const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>' +
-  fs.readFileSync(path.join(root, 'dist/training-today.html'), 'utf8') + '</body></html>';
+const html = fs.readFileSync(path.join(root, 'dist/training-today.html'), 'utf8');
 const tab = n => `[role=tab]:has-text("${n}")`;
 const look = ['button.link:has-text("Move or skip")', '.sheet button:has-text("Thu 17")', 'text="Show me the changes"'], move = [...look, 'text="Move it"'];
 // name, width, colours, how Garmlink behaves, taps, text that must show

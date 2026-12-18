@@ -3,19 +3,22 @@
 @font-face{font-family:'Plus Jakarta Sans';src:url("data-url:../assets/fonts/plus-jakarta-sans-latin.woff2") format('woff2');font-weight:200 800;font-display:block}
 @font-face{font-family:'Geist Mono';src:url("data-url:../assets/fonts/geist-mono-latin.woff2") format('woff2');font-weight:100 900;font-display:block}
 
-:root{color-scheme:light;--bg:#F1EFEA;--surface:#FBFAF7;--surface2:#F5F3EE;--line:#D9D6CE;--ink:#15171A;--ink2:#585B5F;--dim:#D6D3CB;--red:#B4360F;--gold:#A3731C;--gold-ink:#7E5610;--gold-on-pill:#F2BE5C;--teal:#2C7A3F;--teal-soft:rgba(44,122,63,.10);--pink:#D2603F;--pill-bg:#15171A;--pill-ink:#FBFAF7;--frost:rgba(251,250,247,.5);--frost-edge:rgba(251,250,247,.7);--frost-hi:rgba(238,228,214,.7);--frost-shadow:0 1px 2px rgba(30,30,30,.05),0 4px 14px rgba(30,30,30,.07);--glow:linear-gradient(180deg,rgba(169,203,212,.35) 0%,rgba(238,228,214,.30) 22%,rgba(238,228,214,.12) 34%,rgba(238,228,214,0) 48%),radial-gradient(95% 60% at 100% 100%,rgba(233,185,138,.24),rgba(233,185,138,0) 70%),radial-gradient(70% 35% at 0% 55%,rgba(169,203,212,.22),rgba(169,203,212,0) 70%);--grain:.10}
+:root{color-scheme:light;--bg:#F1EFEA;--sky-top:#D8E2E2;--surface:#FBFAF7;--surface2:#F5F3EE;--line:#D9D6CE;--ink:#15171A;--ink2:#585B5F;--dim:#D6D3CB;--red:#B4360F;--gold:#A3731C;--gold-ink:#7E5610;--gold-on-pill:#F2BE5C;--teal:#2C7A3F;--teal-soft:rgba(44,122,63,.10);--pink:#D2603F;--pill-bg:#15171A;--pill-ink:#FBFAF7;--frost:rgba(251,250,247,.5);--frost-edge:rgba(251,250,247,.7);--frost-hi:rgba(238,228,214,.7);--frost-shadow:0 1px 2px rgba(30,30,30,.05),0 4px 14px rgba(30,30,30,.07);--glow:linear-gradient(180deg,rgba(169,203,212,.35) 0%,rgba(238,228,214,.30) 22%,rgba(238,228,214,.12) 34%,rgba(238,228,214,0) 48%),radial-gradient(95% 60% at 100% 100%,rgba(233,185,138,.24),rgba(233,185,138,0) 70%),radial-gradient(70% 35% at 0% 55%,rgba(169,203,212,.22),rgba(169,203,212,0) 70%);--grain:.10}
 *{box-sizing:border-box;margin:0;padding:0}
-/* The page is drawn under the host's top bar (viewport-fit=cover), so the sky
-   reaches the top of the screen. The host pads :root by the insets; .scroll and
-   .tabs pad themselves instead, so that padding is taken off here. */
+/* .scroll and .tabs pad by the safe-area insets themselves; a host that also
+   pads :root would push the content down twice, so that padding is taken off. */
 html:root{padding:0}
-html,body{background:var(--bg)}
+/* The Claude app paints its top bar in the page's background colour, so the
+   background is the colour at the very top of the sky glow (its first stop over
+   --bg). The glow covers the rest, so this shows only in the bar and overscroll. */
+
+html,body{background:var(--sky-top)}
 body{color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:400;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
 button:disabled{cursor:default;opacity:.5}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
 input{font:inherit;color:inherit}
-.app{position:relative;min-height:100dvh;isolation:isolate}
+.app{position:relative;min-height:100dvh;isolation:isolate;background:var(--bg)}
 .app::before{content:"";position:fixed;inset:0;background:var(--glow);pointer-events:none;z-index:-1}
 .app::after{content:"";position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:var(--grain);mix-blend-mode:overlay;pointer-events:none;z-index:30}
 .scroll>*{flex:none}
